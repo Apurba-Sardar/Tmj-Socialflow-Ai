@@ -224,6 +224,7 @@ export class SocialContentGeneratorService {
       const layoutBlock = this.compactLayoutInstructions(draft.platform);
 
       const imagePrompt = [
+        renderedPrompt.prompt,
         topicBlock,
         '',
         layoutBlock,
@@ -231,25 +232,40 @@ export class SocialContentGeneratorService {
         'Style: premium editorial illustration for The Minds Journal. Use illustrations, painted artwork, or editorial collage. No real photography. No text, letters, numbers, logos, labels, or watermarks anywhere on the image.',
       ].join('\n');
 
-      const image = await this.client?.images.generate(
-        this.imageModel.startsWith('gpt-image')
-          ? {
-              model: this.imageModel,
-              prompt: imagePrompt,
-              n: 1,
-              size: this.openAiImageSize(draft.platform),
-              quality: 'medium',
-              output_format: 'jpeg',
-            }
-          : {
-              model: this.imageModel,
-              prompt: imagePrompt,
-              n: 1,
-              size: this.openAiImageSize(draft.platform),
-              quality: 'standard',
-              response_format: 'b64_json',
-            },
-      );
+      const request = this.imageModel.startsWith('gpt-image')
+        ? {
+            model: this.imageModel,
+            prompt: imagePrompt,
+            n: 1,
+            size: this.openAiImageSize(draft.platform),
+            quality: 'medium' as const,
+            output_format: 'jpeg' as const,
+          }
+        : {
+            model: this.imageModel,
+            prompt: imagePrompt,
+            n: 1,
+            size: this.openAiImageSize(draft.platform),
+            quality: 'standard' as const,
+            response_format: 'b64_json' as const,
+          };
+
+      let image;
+      let lastError: unknown;
+      for (let attempt = 0; attempt < 2; attempt += 1) {
+        try {
+          image = await this.client?.images.generate(request);
+          lastError = undefined;
+          break;
+        } catch (error) {
+          lastError = error;
+          if (attempt === 1) throw error;
+          await new Promise((resolve) => setTimeout(resolve, 750));
+        }
+      }
+      if (!image && lastError) {
+        throw lastError instanceof Error ? lastError : new Error('Image generation failed.');
+      }
 
       let b64Json = image?.data?.[0]?.b64_json;
       if (!b64Json && image?.data?.[0]?.url) {
@@ -498,9 +514,7 @@ export class SocialContentGeneratorService {
   }
 
   private async loadBrandLogo(): Promise<Buffer | null> {
-    this.brandLogoPromise ??= readFile(
-      resolve(process.cwd(), 'apps/api/assets/mind-family-logo.png'),
-    )
+    this.brandLogoPromise ??= this.readBrandLogo()
       .then((source) =>
         sharp(source)
           .trim({ background: { r: 0, g: 0, b: 0, alpha: 1 } })
@@ -517,6 +531,24 @@ export class SocialContentGeneratorService {
       });
 
     return this.brandLogoPromise;
+  }
+
+  private async readBrandLogo(): Promise<Buffer> {
+    const paths = [
+      resolve(process.cwd(), 'apps/api/assets/mind-family-logo.png'),
+      resolve(process.cwd(), 'assets/mind-family-logo.png'),
+    ];
+    let lastError: unknown;
+
+    for (const path of paths) {
+      try {
+        return await readFile(path);
+      } catch (error) {
+        lastError = error;
+      }
+    }
+
+    throw lastError instanceof Error ? lastError : new Error('Brand logo could not be found.');
   }
 
   private openAiImageSize(
@@ -738,6 +770,8 @@ export class SocialContentGeneratorService {
 
     const footerY = paddingY + cardHeight - 50;
     const badgeWidth = Math.max(140, categoryTag.length * 13 + 32);
+    const illustrationY = paddingY + cardHeight * 0.62;
+    const illustrationRadius = Math.max(90, Math.min(size.width, size.height) * 0.16);
 
     const svg = `
 <svg xmlns="http://www.w3.org/2000/svg" width="${size.width}" height="${size.height}" viewBox="0 0 ${size.width} ${size.height}">
@@ -765,6 +799,15 @@ export class SocialContentGeneratorService {
 
   <!-- Main Editorial Card -->
   <rect x="${paddingX}" y="${paddingY}" width="${cardWidth}" height="${cardHeight}" rx="24" fill="${theme.cardBg}" stroke="${theme.cardBorder}" stroke-width="2" filter="url(#cardShadow)"/>
+
+  <!-- Local editorial fallback illustration (used when the image provider is unavailable) -->
+  <g opacity="0.9">
+    <circle cx="${size.width * 0.72}" cy="${illustrationY}" r="${illustrationRadius}" fill="${theme.accentGlow}" opacity="0.16"/>
+    <path d="M${paddingX + 35} ${illustrationY + illustrationRadius * 0.9} Q${size.width * 0.42} ${illustrationY - illustrationRadius * 0.1} ${size.width - paddingX - 35} ${illustrationY + illustrationRadius * 0.75} V${footerY - 58} H${paddingX + 35}Z" fill="${theme.accentGlow}" opacity="0.18"/>
+    <circle cx="${size.width * 0.56}" cy="${illustrationY - illustrationRadius * 0.35}" r="${illustrationRadius * 0.28}" fill="${theme.badgeBg}" opacity="0.85"/>
+    <path d="M${size.width * 0.48} ${illustrationY + illustrationRadius * 0.72} Q${size.width * 0.56} ${illustrationY + illustrationRadius * 0.05} ${size.width * 0.64} ${illustrationY + illustrationRadius * 0.72}Z" fill="${theme.badgeBg}" opacity="0.72"/>
+    <path d="M${size.width * 0.78} ${illustrationY + illustrationRadius * 0.68} Q${size.width * 0.78} ${illustrationY + illustrationRadius * 0.1} ${size.width * 0.78} ${illustrationY - illustrationRadius * 0.2} M${size.width * 0.78} ${illustrationY + illustrationRadius * 0.15} Q${size.width * 0.68} ${illustrationY - illustrationRadius * 0.05} ${size.width * 0.7} ${illustrationY - illustrationRadius * 0.22} M${size.width * 0.78} ${illustrationY + illustrationRadius * 0.32} Q${size.width * 0.88} ${illustrationY + illustrationRadius * 0.08} ${size.width * 0.87} ${illustrationY - illustrationRadius * 0.1}" fill="none" stroke="${theme.brandText}" stroke-width="${Math.max(5, size.width / 180)}" stroke-linecap="round"/>
+  </g>
 
   <!-- Category Badge -->
   <rect x="${paddingX + 40}" y="${startY - 25}" width="${badgeWidth}" height="36" rx="18" fill="${theme.badgeBg}"/>

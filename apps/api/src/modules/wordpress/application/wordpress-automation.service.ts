@@ -16,8 +16,11 @@ import { WordPressService } from './wordpress.service.js';
 const SETTING_KEY = 'wordpress.daily-automation';
 const DEFAULT_PLATFORMS = [SocialPlatform.FACEBOOK, SocialPlatform.INSTAGRAM];
 // Poll frequently so newly published WordPress posts are shared without a
-// browser refresh. The processed article list keeps each post idempotent.
+// browser refresh. The processed article list keeps each post idempotent. The
+// archive sync is intentionally broad so enabling automation also backfills
+// older published posts that were missed previously.
 const POLL_INTERVAL_MS = 60 * 1000;
+const AUTOMATION_SYNC_MAX_PAGES = 100;
 
 interface DailyAutomationConfig {
   enabled: boolean;
@@ -153,7 +156,12 @@ export class WordPressAutomationService implements OnModuleInit, OnModuleDestroy
         emailVerified: Boolean(owner.emailVerifiedAt),
       };
       await this.wordpressService.sync(
-        { connectionId: config.connectionId, status: 'publish', perPage: 50, maxPages: 2 },
+        {
+          connectionId: config.connectionId,
+          status: 'publish',
+          perPage: 100,
+          maxPages: AUTOMATION_SYNC_MAX_PAGES,
+        },
         actor,
       );
 
@@ -178,7 +186,7 @@ export class WordPressAutomationService implements OnModuleInit, OnModuleDestroy
         where: {
           connectionId: config.connectionId,
           status: 'publish',
-          publishedAt: { gte: new Date(config.activatedAt), lte: new Date() },
+          publishedAt: { not: null, lte: new Date() },
           // Daily automation publishes the original WordPress featured image
           // only. Posts without one are left for manual review.
           featuredImageUrl: { not: null },
@@ -225,10 +233,7 @@ export class WordPressAutomationService implements OnModuleInit, OnModuleDestroy
         }
         published += 1;
         lastTitle = article.title;
-        runningConfig.processedArticleIds = [
-          ...runningConfig.processedArticleIds,
-          article.id,
-        ].slice(-200);
+        runningConfig.processedArticleIds = [...runningConfig.processedArticleIds, article.id];
       }
 
       runningConfig.lastPublishedTitle = lastTitle;

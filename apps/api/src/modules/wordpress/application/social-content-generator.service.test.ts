@@ -146,6 +146,9 @@ describe('SocialContentGeneratorService', () => {
 
     expect(drafts[0]?.mediaUrl).not.toBe('https://example.com/wordpress-image.jpg');
     expect(drafts[0]?.mediaUrl).toContain('data:image/svg+xml');
+    expect(decodeURIComponent(drafts[0]?.mediaUrl?.split(',')[1] ?? '')).toContain(
+      'Local editorial fallback illustration',
+    );
   });
 
   it('reuses the WordPress featured image for daily automation', async () => {
