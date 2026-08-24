@@ -161,8 +161,8 @@ export class WordPressController {
   }
 
   @Post('repurpose/bulk')
-  bulkRepurpose(@Body() dto: BulkRepurposeDto) {
-    return this.wordpressService.bulkRepurpose(dto);
+  bulkRepurpose(@Body() dto: BulkRepurposeDto, @CurrentUser() user: AuthenticatedUser) {
+    return this.wordpressService.bulkRepurpose(dto, user);
   }
 
   @Get('drafts')

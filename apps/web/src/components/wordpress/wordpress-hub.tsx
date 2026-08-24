@@ -56,6 +56,11 @@ interface WordPressConnection {
   };
 }
 
+interface SocialChannelSummary {
+  platform: string;
+  status: 'CONNECTED' | 'ACTION_REQUIRED' | 'DISCONNECTED' | 'EXPIRED';
+}
+
 interface HubArticle {
   id: string;
   wordpressId: number;
@@ -126,13 +131,12 @@ const campaignStatuses: { value: CampaignStatus | 'ALL'; label: string }[] = [
   { value: 'ARCHIVED', label: 'Archived' },
 ];
 
-const platformDefaults = ['PINTEREST', 'INSTAGRAM', 'FACEBOOK', 'LINKEDIN', 'X'];
-
 export function WordPressHub({ user }: { user: AuthenticatedUser }) {
   const apiBaseUrl = getApiBaseUrl();
   const isAdmin = user.role === 'ADMIN' || user.role === 'SUPER_ADMIN';
   const [articles, setArticles] = useState<HubArticle[]>([]);
   const [connections, setConnections] = useState<WordPressConnection[]>([]);
+  const [socialChannels, setSocialChannels] = useState<SocialChannelSummary[]>([]);
   const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
   const [navigationOpen, setNavigationOpen] = useState(false);
@@ -177,7 +181,20 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
 
   useEffect(() => {
     void loadConnections();
+    void loadSocialChannels();
   }, []);
+
+  async function loadSocialChannels() {
+    try {
+      const response = await fetch(`${apiBaseUrl}/api/social-channels`, {
+        cache: 'no-store',
+        credentials: 'include',
+      });
+      if (response.ok) setSocialChannels((await response.json()) as SocialChannelSummary[]);
+    } catch {
+      setSocialChannels([]);
+    }
+  }
 
   const selectedCount = selectedArticles.length;
   const allVisibleSelected =
@@ -388,6 +405,18 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
   }
 
   async function generateCampaign(article: HubArticle) {
+    const connectedPlatforms = [
+      ...new Set(
+        socialChannels
+          .filter((channel) => channel.status === 'CONNECTED')
+          .map((channel) => channel.platform),
+      ),
+    ];
+    if (!connectedPlatforms.length) {
+      notify('Connect at least one social channel before generating a campaign.', 'warning');
+      return;
+    }
+
     setBusyId(article.id);
     try {
       const response = await fetch(
@@ -399,7 +428,7 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
           body: JSON.stringify({
             campaignName: `${article.title} Social Campaign`,
             promptVersion: 'wordpress-hub-v1',
-            platforms: platformDefaults,
+            platforms: connectedPlatforms,
           }),
         },
       );

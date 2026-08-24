@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import {
   Role,
+  SocialChannelStatus,
   SocialDraftStatus,
   SocialPlatform,
   WordPressCampaignStatus,
@@ -210,6 +211,20 @@ export class WordPressRepository {
     });
 
     return membership?.organizationId ?? null;
+  }
+
+  async connectedPlatforms(organizationId: string): Promise<SocialPlatform[]> {
+    const channels = await this.prisma.socialChannelAccount.findMany({
+      where: {
+        organizationId,
+        status: SocialChannelStatus.CONNECTED,
+        accessTokenCiphertext: { not: null },
+      },
+      select: { platform: true },
+      orderBy: { updatedAt: 'desc' },
+    });
+
+    return [...new Set(channels.map((channel) => channel.platform))];
   }
 
   async listCategories(connectionId?: string, organizationId?: string | null) {

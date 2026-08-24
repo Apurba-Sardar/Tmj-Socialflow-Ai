@@ -179,8 +179,12 @@ export class WordPressAutomationService implements OnModuleInit, OnModuleDestroy
         if (!channelByPlatform.has(channel.platform))
           channelByPlatform.set(channel.platform, channel);
       }
-      const missing = config.platforms.filter((platform) => !channelByPlatform.has(platform));
-      if (missing.length) throw new Error(`Connect these channels first: ${missing.join(', ')}.`);
+      const activePlatforms = config.platforms.filter((platform) =>
+        channelByPlatform.has(platform),
+      );
+      if (!activePlatforms.length) {
+        throw new Error('Connect at least one configured social channel first.');
+      }
 
       const articles = await this.prisma.wordPressArticle.findMany({
         where: {
@@ -203,17 +207,17 @@ export class WordPressAutomationService implements OnModuleInit, OnModuleDestroy
         const generation = await this.wordpressService.generateCampaign(
           article.id,
           {
-            platforms: config.platforms,
+            platforms: activePlatforms,
             campaignName: `${article.title} Daily Auto Post`,
             prompt:
-              'Create a publish-ready social post and image for automatic daily publishing. Keep it accurate, concise, and platform-native.',
+              'Create a publish-ready social post for automatic daily publishing. Keep it accurate, concise, and platform-native. The original WordPress featured image will be used; do not generate a new image.',
             promptVersion: 'wordpress-daily-automation-v1',
           },
           actor,
           { useFeaturedImage: true },
         );
         const drafts = new Map(generation.drafts.map((draft) => [draft.platform, draft]));
-        for (const platform of config.platforms) {
+        for (const platform of activePlatforms) {
           const draft = drafts.get(platform);
           const channel = channelByPlatform.get(platform);
           if (!draft || !channel) throw new Error(`Could not generate a ${platform} draft.`);

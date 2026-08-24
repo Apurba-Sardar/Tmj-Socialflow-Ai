@@ -243,6 +243,18 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
   }
 
   async function generateCampaign() {
+    const connectedPlatforms = [
+      ...new Set(
+        channels
+          .filter((channel) => channel.status === 'CONNECTED')
+          .map((channel) => channel.platform),
+      ),
+    ];
+    if (!connectedPlatforms.length) {
+      setMessage('Connect at least one social channel before generating a campaign.');
+      return;
+    }
+
     setGenerating(true);
     try {
       const response = await fetch(
@@ -254,7 +266,7 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
           body: JSON.stringify({
             campaignName: article ? `${article.title} Social Campaign` : undefined,
             promptVersion: 'wordpress-hub-v1',
-            platforms: ['PINTEREST', 'INSTAGRAM', 'FACEBOOK', 'LINKEDIN', 'X'],
+            platforms: connectedPlatforms,
           }),
         },
       );

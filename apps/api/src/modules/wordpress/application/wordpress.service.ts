@@ -312,7 +312,7 @@ export class WordPressService {
       throw new NotFoundException('WordPress library article was not found.');
     }
 
-    const platforms = this.platforms(dto.platforms);
+    const platforms = await this.platforms(dto.platforms, user?.id);
     const job = await this.repository.createRepurposeJob(article.id, platforms, dto.prompt);
     const generatedDrafts = await this.generator.generate(article, platforms, job.id, user?.id);
     const drafts = await this.repository.createDrafts(generatedDrafts);
@@ -336,7 +336,7 @@ export class WordPressService {
       throw new NotFoundException('WordPress hub article was not found.');
     }
 
-    const platforms = this.platforms(dto.platforms);
+    const platforms = await this.platforms(dto.platforms, user?.id);
     const job = await this.repository.createRepurposeJob(article.id, platforms, dto.prompt);
     const generatedDrafts = await this.generator.generate(
       article,
@@ -414,12 +414,12 @@ export class WordPressService {
     }
   }
 
-  async bulkRepurpose(dto: BulkRepurposeDto) {
+  async bulkRepurpose(dto: BulkRepurposeDto, user?: { id: string }) {
     const articles = await this.repository.listArticlesForRepurpose(dto.limit ?? 10);
     const results = [];
 
     for (const article of articles) {
-      results.push(await this.repurposeArticle(article.id, dto));
+      results.push(await this.repurposeArticle(article.id, dto, user));
     }
 
     return {
@@ -633,16 +633,24 @@ export class WordPressService {
     return connection;
   }
 
-  private platforms(platforms?: SocialPlatform[]): SocialPlatform[] {
-    return platforms?.length
-      ? platforms
-      : [
-          SocialPlatform.PINTEREST,
-          SocialPlatform.INSTAGRAM,
-          SocialPlatform.LINKEDIN,
-          SocialPlatform.X,
-          SocialPlatform.FACEBOOK,
-        ];
+  private async platforms(platforms: SocialPlatform[] | undefined, userId?: string) {
+    const requested = platforms?.length ? platforms : Object.values(SocialPlatform);
+    if (!userId) return requested;
+
+    const organizationId = await this.repository.resolveOrganizationId(userId);
+    if (!organizationId) {
+      throw new BadRequestException('Connect at least one social channel before generating.');
+    }
+
+    const connected = await this.repository.connectedPlatforms(organizationId);
+    const selected = requested.filter((platform) => connected.includes(platform));
+    if (!selected.length) {
+      throw new BadRequestException(
+        'Connect at least one requested social platform before generating drafts.',
+      );
+    }
+
+    return selected;
   }
 
   private async withLogging<T>(
