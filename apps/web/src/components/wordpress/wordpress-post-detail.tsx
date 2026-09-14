@@ -901,7 +901,7 @@ function GeneratedContentTab({
                   </Button>
                   <Button
                     className="h-8 justify-center px-2"
-                    disabled={busyDraftId !== null || draft.status === 'PUBLISHED'}
+                    disabled={busyDraftId !== null}
                     onClick={() => {
                       onPublishNow(draft);
                     }}
@@ -912,15 +912,11 @@ function GeneratedContentTab({
                     ) : (
                       <Send className="h-4 w-4" />
                     )}
-                    Post now
+                    {draft.status === 'PUBLISHED' ? 'Post again' : 'Post now'}
                   </Button>
                   <Button
                     className="h-8 justify-center px-2"
-                    disabled={
-                      busyDraftId !== null ||
-                      draft.status === 'SCHEDULED' ||
-                      draft.status === 'PUBLISHED'
-                    }
+                    disabled={busyDraftId !== null || draft.status === 'SCHEDULED'}
                     onClick={() => {
                       onScheduleDraft(draft);
                     }}
@@ -935,11 +931,7 @@ function GeneratedContentTab({
                   </Button>
                   <Button
                     className="h-8 justify-center px-2"
-                    disabled={
-                      busyDraftId !== null ||
-                      draft.status === 'SCHEDULED' ||
-                      draft.status === 'PUBLISHED'
-                    }
+                    disabled={busyDraftId !== null || draft.status === 'SCHEDULED'}
                     onClick={() => {
                       setCustomScheduleDraftId((current) =>
                         current === draft.id ? null : draft.id,
