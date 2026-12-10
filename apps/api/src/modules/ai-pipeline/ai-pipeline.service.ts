@@ -375,10 +375,12 @@ export class AiPipelineService {
     });
 
     try {
-      const generatedDrafts = await this.generator.generate(
+      const { drafts: generatedDrafts, textModel } = await this.generator.generateWithMeta(
         article,
         input.platforms,
         repurposeJob.id,
+        undefined,
+        { instructions: input.prompt },
       );
       await this.prisma.socialDraft.createMany({ data: generatedDrafts });
       const drafts = await this.prisma.socialDraft.findMany({
@@ -392,6 +394,7 @@ export class AiPipelineService {
         prompt: input.prompt,
         promptVersion: input.promptVersion,
         reason: input.reason,
+        aiModel: textModel,
         drafts,
       });
 
@@ -424,6 +427,7 @@ export class AiPipelineService {
     prompt?: string;
     promptVersion: string;
     reason: string;
+    aiModel: string;
     drafts: {
       id: string;
       platform: SocialPlatform;
@@ -433,7 +437,7 @@ export class AiPipelineService {
       mediaUrl: string | null;
     }[];
   }) {
-    const aiModel = process.env.OPENAI_MODEL ?? 'gpt-4o-mini';
+    const aiModel = input.aiModel;
     const version = await this.nextCampaignVersion(input.articleId);
 
     return this.prisma.$transaction(async (tx) => {
