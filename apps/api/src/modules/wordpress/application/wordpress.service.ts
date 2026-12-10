@@ -314,7 +314,9 @@ export class WordPressService {
 
     const platforms = await this.platforms(dto.platforms, user?.id);
     const job = await this.repository.createRepurposeJob(article.id, platforms, dto.prompt);
-    const generatedDrafts = await this.generator.generate(article, platforms, job.id, user?.id);
+    const generatedDrafts = await this.generator.generate(article, platforms, job.id, user?.id, {
+      instructions: dto.prompt,
+    });
     const drafts = await this.repository.createDrafts(generatedDrafts);
     await this.repository.markArticleRepurposed(article.id);
 
@@ -338,12 +340,12 @@ export class WordPressService {
 
     const platforms = await this.platforms(dto.platforms, user?.id);
     const job = await this.repository.createRepurposeJob(article.id, platforms, dto.prompt);
-    const generatedDrafts = await this.generator.generate(
+    const { drafts: generatedDrafts, textModel } = await this.generator.generateWithMeta(
       article,
       platforms,
       job.id,
       user?.id,
-      options,
+      { ...options, instructions: dto.prompt },
     );
     const drafts = await this.repository.createDrafts(generatedDrafts);
     const generatedByPlatform = new Map(generatedDrafts.map((draft) => [draft.platform, draft]));
@@ -361,7 +363,7 @@ export class WordPressService {
       prompt: dto.prompt,
       promptVersion:
         dto.promptVersion?.trim() ?? generatedDrafts[0]?.promptVersion ?? 'wordpress-hub-v1',
-      aiModel: process.env.OPENAI_MODEL ?? 'gpt-4o-mini',
+      aiModel: textModel,
       repurposeJobId: job.id,
       drafts: draftsWithPromptMetadata,
     });

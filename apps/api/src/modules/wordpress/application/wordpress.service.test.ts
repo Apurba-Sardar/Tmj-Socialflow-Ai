@@ -1,4 +1,5 @@
 import { BadRequestException } from '@nestjs/common';
+import { SocialPlatform } from '@prisma/client';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import type { WordPressConnectionRecord, WordPressRawPost } from '../domain/wordpress.types.js';
@@ -123,6 +124,86 @@ describe('WordPressService', () => {
 
     await expect(service.getPosts({ page: 1, perPage: 10 })).rejects.toBeInstanceOf(
       BadRequestException,
+    );
+  });
+
+  const storedArticle = {
+    id: 'article_1',
+    title: 'How to find a calmer daily rhythm',
+    excerpt: 'A practical reminder.',
+    contentText: 'Full text.',
+    url: 'https://example.com/calm',
+    featuredImageUrl: 'https://example.com/image.jpg',
+    categoryNames: ['Mindfulness'],
+  };
+  const generatedDraft = {
+    articleId: 'article_1',
+    repurposeJobId: 'job_1',
+    platform: SocialPlatform.FACEBOOK,
+    title: 'A calmer rhythm',
+    body: 'Claude wrote this caption.',
+    hashtags: ['#Mindfulness'],
+    callToAction: 'Read more.',
+    sourceUrl: 'https://example.com/calm',
+  };
+
+  it('passes the campaign prompt to the generator and records the model that wrote the copy', async () => {
+    const repository = createRepositoryMock({
+      findArticle: vi.fn().mockResolvedValue(storedArticle),
+      createRepurposeJob: vi.fn().mockResolvedValue({ id: 'job_1' }),
+      createDrafts: vi.fn().mockResolvedValue([{ id: 'draft_1', ...generatedDraft }]),
+      createCampaign: vi.fn().mockResolvedValue({ id: 'campaign_1' }),
+      markArticleRepurposed: vi.fn().mockResolvedValue(undefined),
+    });
+    const generator = {
+      generateWithMeta: vi
+        .fn()
+        .mockResolvedValue({ drafts: [generatedDraft], textModel: 'claude-opus-5-5' }),
+    } as unknown as SocialContentGeneratorService;
+    const service = new WordPressService(repository, createClientMock(), generator);
+
+    await service.generateCampaign(
+      'article_1',
+      { platforms: [SocialPlatform.FACEBOOK], prompt: 'Lead with a question.' },
+      undefined,
+      { useFeaturedImage: true },
+    );
+
+    expect(generator.generateWithMeta).toHaveBeenCalledWith(
+      storedArticle,
+      [SocialPlatform.FACEBOOK],
+      'job_1',
+      undefined,
+      { useFeaturedImage: true, instructions: 'Lead with a question.' },
+    );
+    expect(repository.createCampaign).toHaveBeenCalledWith(
+      expect.objectContaining({ aiModel: 'claude-opus-5-5', prompt: 'Lead with a question.' }),
+    );
+  });
+
+  it('passes the repurpose prompt to the generator', async () => {
+    const repository = createRepositoryMock({
+      findArticle: vi.fn().mockResolvedValue(storedArticle),
+      createRepurposeJob: vi.fn().mockResolvedValue({ id: 'job_1' }),
+      createDrafts: vi.fn().mockResolvedValue([{ id: 'draft_1', ...generatedDraft }]),
+      markArticleRepurposed: vi.fn().mockResolvedValue(undefined),
+    });
+    const generator = {
+      generate: vi.fn().mockResolvedValue([generatedDraft]),
+    } as unknown as SocialContentGeneratorService;
+    const service = new WordPressService(repository, createClientMock(), generator);
+
+    await service.repurposeArticle('article_1', {
+      platforms: [SocialPlatform.FACEBOOK],
+      prompt: 'Keep it short.',
+    });
+
+    expect(generator.generate).toHaveBeenCalledWith(
+      storedArticle,
+      [SocialPlatform.FACEBOOK],
+      'job_1',
+      undefined,
+      { instructions: 'Keep it short.' },
     );
   });
 });
