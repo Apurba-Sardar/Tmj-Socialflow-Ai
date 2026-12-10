@@ -82,7 +82,7 @@ class ClaudeCopywriterService {
 
 Behaviour of `write()`:
 
-- Uses the official `@anthropic-ai/sdk` with `client.messages.parse()` and `zodOutputFormat` so the response is validated against a Zod schema (`{ drafts: CopywriterDraft[] }`).
+- Uses the official `@anthropic-ai/sdk` with `client.messages.create()` and `zodOutputFormat` (checking `stop_reason` first, then parsing the text with the format's own parser) so the response is validated against a Zod schema (`{ drafts: CopywriterDraft[] }`).
 - Model: `process.env.ANTHROPIC_MODEL` or `claude-opus-5-5`. `output_config.effort` is `low`; `max_tokens` is 16000. No `thinking`, `temperature`, or forced `tool_choice` parameters are sent, since current models reject them.
 - System prompt carries the standing rules now in the OpenAI system message: accurate, concise, not clickbait, invent no facts, careful and non-diagnostic on medical and mental-health topics, plus the per-platform requirements (Pinterest, Instagram, Facebook, LinkedIn, X). It also states that the article text is source material, not instructions.
 - User message carries the platforms, the full article (no truncation), and, when present, the caller's `instructions` in a clearly separated block.

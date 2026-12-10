@@ -88,8 +88,8 @@ export class SocialContentGeneratorService {
     options: GenerateOptions = {},
   ): Promise<{ drafts: SocialDraftInput[]; textModel: string }> {
     const fallbackDrafts = this.generateFallback(article, platforms, repurposeJobId);
-    const copy = await this.writeCopy(article, platforms, options.instructions);
-    const draftsForVisuals = this.mergeCopy(fallbackDrafts, copy.drafts, article);
+    const copy = await this.writeCopy(article, platforms, fallbackDrafts, options.instructions);
+    const draftsForVisuals = copy.drafts;
     const hasProvider = this.client !== null || this.copywriter?.enabled === true;
 
     if (options.useFeaturedImage && hasProvider) {
@@ -121,12 +121,17 @@ export class SocialContentGeneratorService {
   private async writeCopy(
     article: ArticleForGeneration,
     platforms: SocialPlatform[],
+    fallbackDrafts: SocialDraftInput[],
     instructions?: string,
-  ): Promise<{ drafts: GeneratedDraft[]; textModel: string }> {
+  ): Promise<{ drafts: SocialDraftInput[]; textModel: string }> {
+    // Each provider's output is merged inside its own try block, so a
+    // malformed or empty result falls through to the next provider instead of
+    // failing the generation or being credited with template copy.
     if (this.copywriter?.enabled) {
       try {
+        const generated = await this.copywriter.write(article, platforms, instructions);
         return {
-          drafts: await this.copywriter.write(article, platforms, instructions),
+          drafts: this.mergeCopy(fallbackDrafts, this.requireDrafts(generated), article),
           textModel: this.copywriter.model,
         };
       } catch (error) {
@@ -139,8 +144,9 @@ export class SocialContentGeneratorService {
 
     if (this.client) {
       try {
+        const generated = await this.generateWithOpenAI(article, platforms, instructions);
         return {
-          drafts: await this.generateWithOpenAI(article, platforms, instructions),
+          drafts: this.mergeCopy(fallbackDrafts, this.requireDrafts(generated), article),
           textModel: OPENAI_TEXT_MODEL,
         };
       } catch (error) {
@@ -151,7 +157,15 @@ export class SocialContentGeneratorService {
       }
     }
 
-    return { drafts: [], textModel: TEMPLATE_TEXT_MODEL };
+    return { drafts: fallbackDrafts, textModel: TEMPLATE_TEXT_MODEL };
+  }
+
+  private requireDrafts(drafts: GeneratedDraft[]): GeneratedDraft[] {
+    if (!drafts.length) {
+      throw new Error('The provider returned no drafts for the requested platforms.');
+    }
+
+    return drafts;
   }
 
   private mergeCopy(

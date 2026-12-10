@@ -394,4 +394,79 @@ describe('SocialContentGeneratorService', () => {
 
     expect(drafts[0]?.body).toBe('Claude wrote this caption.');
   });
+
+  function openAiDrafts(drafts: unknown[]) {
+    return { choices: [{ message: { content: JSON.stringify({ drafts }) } }] };
+  }
+
+  it('falls back to template copy when OpenAI returns a malformed draft', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    responseCreate.mockResolvedValue(
+      openAiDrafts([
+        { platform: SocialPlatform.FACEBOOK, body: 'No title.', hashtags: '#calm #mind' },
+      ]),
+    );
+    const service = new SocialContentGeneratorService();
+
+    const result = await service.generateWithMeta(
+      calmArticle,
+      [SocialPlatform.FACEBOOK],
+      'job_1',
+      undefined,
+      { useFeaturedImage: true },
+    );
+
+    expect(result.textModel).toBe('template');
+    expect(result.drafts[0]?.body).toContain('What would you try first?');
+  });
+
+  it('tries OpenAI when Claude returns no drafts', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    responseCreate.mockResolvedValue(
+      openAiDrafts([
+        {
+          platform: SocialPlatform.FACEBOOK,
+          title: 'OpenAI title',
+          body: 'OpenAI wrote this caption.',
+          hashtags: ['#Calm'],
+          callToAction: 'Read more.',
+        },
+      ]),
+    );
+    const service = new SocialContentGeneratorService(
+      undefined,
+      copywriterMock(vi.fn().mockResolvedValue([])),
+    );
+
+    const result = await service.generateWithMeta(
+      calmArticle,
+      [SocialPlatform.FACEBOOK],
+      'job_1',
+      undefined,
+      { useFeaturedImage: true },
+    );
+
+    expect(result.textModel).toBe('gpt-4o-mini');
+    expect(result.drafts[0]?.body).toBe('OpenAI wrote this caption.');
+  });
+
+  it('reports the template model when no provider returns drafts', async () => {
+    process.env.OPENAI_API_KEY = 'test-openai-key';
+    responseCreate.mockResolvedValue(openAiDrafts([]));
+    const service = new SocialContentGeneratorService(
+      undefined,
+      copywriterMock(vi.fn().mockResolvedValue([])),
+    );
+
+    const result = await service.generateWithMeta(
+      calmArticle,
+      [SocialPlatform.FACEBOOK],
+      'job_1',
+      undefined,
+      { useFeaturedImage: true },
+    );
+
+    expect(result.textModel).toBe('template');
+    expect(result.drafts[0]?.body).toContain('What would you try first?');
+  });
 });
