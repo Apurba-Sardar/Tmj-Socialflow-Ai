@@ -8,6 +8,7 @@ import sharp from 'sharp';
 import { createLogger } from '@socialflow/logger';
 
 import { PromptTemplatesService } from '../../prompt-templates/prompt-templates.service.js';
+import { ClaudeCopywriterService } from './claude-copywriter.service.js';
 import type { SocialDraftInput } from '../infrastructure/wordpress.repository.js';
 import { ensureFontAvailability } from './font-bootstrap.js';
 
@@ -31,6 +32,14 @@ interface GeneratedDraft {
   imageFooter?: string;
 }
 
+interface GenerateOptions {
+  useFeaturedImage?: boolean;
+  instructions?: string;
+}
+
+const OPENAI_TEXT_MODEL = 'gpt-4o-mini';
+const TEMPLATE_TEXT_MODEL = 'template';
+
 @Injectable()
 export class SocialContentGeneratorService {
   private readonly logger = createLogger('wordpress-ai');
@@ -39,10 +48,13 @@ export class SocialContentGeneratorService {
   private readonly imageModel: string;
   private brandLogoPromise: Promise<Buffer | null> | null = null;
 
-  constructor(@Optional() private readonly promptTemplatesService?: PromptTemplatesService) {
+  constructor(
+    @Optional() private readonly promptTemplatesService?: PromptTemplatesService,
+    @Optional() private readonly copywriter?: ClaudeCopywriterService,
+  ) {
     const apiKey = process.env.OPENAI_API_KEY;
     this.client = apiKey ? new OpenAI({ apiKey }) : null;
-    this.model = 'gpt-4o-mini';
+    this.model = OPENAI_TEXT_MODEL;
     const configuredImageModel = process.env.OPENAI_IMAGE_MODEL?.trim().toLowerCase();
     this.imageModel =
       configuredImageModel && !configuredImageModel.startsWith('dall-e-')
@@ -55,65 +67,121 @@ export class SocialContentGeneratorService {
     platforms: SocialPlatform[],
     repurposeJobId: string,
     userId?: string,
-    options: { useFeaturedImage?: boolean } = {},
+    options: GenerateOptions = {},
   ): Promise<SocialDraftInput[]> {
+    const { drafts } = await this.generateWithMeta(
+      article,
+      platforms,
+      repurposeJobId,
+      userId,
+      options,
+    );
+
+    return drafts;
+  }
+
+  async generateWithMeta(
+    article: ArticleForGeneration,
+    platforms: SocialPlatform[],
+    repurposeJobId: string,
+    userId?: string,
+    options: GenerateOptions = {},
+  ): Promise<{ drafts: SocialDraftInput[]; textModel: string }> {
     const fallbackDrafts = this.generateFallback(article, platforms, repurposeJobId);
+    const copy = await this.writeCopy(article, platforms, options.instructions);
+    const draftsForVisuals = this.mergeCopy(fallbackDrafts, copy.drafts, article);
+    const hasProvider = this.client !== null || this.copywriter?.enabled === true;
+
+    if (options.useFeaturedImage && hasProvider) {
+      return {
+        textModel: copy.textModel,
+        drafts: draftsForVisuals.map((draft) => ({
+          ...draft,
+          // Daily automation must publish the image already attached to the
+          // WordPress post. Do not call the AI image generator for this path.
+          mediaUrl: article.featuredImageUrl ?? undefined,
+        })),
+      };
+    }
 
     if (!this.client) {
-      return fallbackDrafts.map((draft) => ({
-        ...draft,
-        // Manual campaigns must not pretend the WordPress image was AI-generated.
-        // The featured image is reserved for the daily automation path below.
-        mediaUrl: draft.mediaUrl,
-      }));
+      // No image provider: keep the generated fallback graphic. Manual
+      // campaigns must not pretend the WordPress image was AI-generated.
+      return { textModel: copy.textModel, drafts: draftsForVisuals };
     }
 
-    let draftsForVisuals = fallbackDrafts;
+    return {
+      textModel: copy.textModel,
+      drafts: await Promise.all(
+        draftsForVisuals.map((draft) => this.withCreativeImage(article, draft, userId)),
+      ),
+    };
+  }
 
-    try {
-      const drafts = await this.generateWithOpenAI(article, platforms);
-      const draftsByPlatform = new Map(drafts.map((draft) => [draft.platform, draft]));
-
-      draftsForVisuals = fallbackDrafts.map((fallback) => {
-        const generated = draftsByPlatform.get(fallback.platform);
-
-        if (!generated) {
-          return fallback;
-        }
-
+  private async writeCopy(
+    article: ArticleForGeneration,
+    platforms: SocialPlatform[],
+    instructions?: string,
+  ): Promise<{ drafts: GeneratedDraft[]; textModel: string }> {
+    if (this.copywriter?.enabled) {
+      try {
         return {
-          ...fallback,
-          title: this.truncate(
-            generated.title,
-            fallback.platform === SocialPlatform.PINTEREST ? 95 : 120,
-          ),
-          body: generated.body,
-          hashtags: this.normalizeHashtags(generated.hashtags, article.categoryNames),
-          callToAction: generated.callToAction,
-          imageHeadline: generated.imageHeadline ?? generated.title,
-          imageFooter:
-            generated.imageFooter ?? 'The most meaningful support may begin in small moments.',
+          drafts: await this.copywriter.write(article, platforms, instructions),
+          textModel: this.copywriter.model,
         };
-      });
-    } catch (error) {
-      this.logger.warn(
-        { error: error instanceof Error ? error.message : 'Unknown OpenAI generation error.' },
-        'OpenAI social draft generation failed; using fallback copy',
-      );
+      } catch (error) {
+        this.logger.warn(
+          { error: error instanceof Error ? error.message : 'Unknown Claude generation error.' },
+          'Claude social draft generation failed; trying the next text provider',
+        );
+      }
     }
 
-    if (options.useFeaturedImage) {
-      return draftsForVisuals.map((draft) => ({
-        ...draft,
-        // Daily automation must publish the image already attached to the
-        // WordPress post. Do not call the AI image generator for this path.
-        mediaUrl: article.featuredImageUrl ?? undefined,
-      }));
+    if (this.client) {
+      try {
+        return {
+          drafts: await this.generateWithOpenAI(article, platforms, instructions),
+          textModel: OPENAI_TEXT_MODEL,
+        };
+      } catch (error) {
+        this.logger.warn(
+          { error: error instanceof Error ? error.message : 'Unknown OpenAI generation error.' },
+          'OpenAI social draft generation failed; using fallback copy',
+        );
+      }
     }
 
-    return Promise.all(
-      draftsForVisuals.map((draft) => this.withCreativeImage(article, draft, userId)),
-    );
+    return { drafts: [], textModel: TEMPLATE_TEXT_MODEL };
+  }
+
+  private mergeCopy(
+    fallbackDrafts: SocialDraftInput[],
+    generatedDrafts: GeneratedDraft[],
+    article: ArticleForGeneration,
+  ): SocialDraftInput[] {
+    const draftsByPlatform = new Map(generatedDrafts.map((draft) => [draft.platform, draft]));
+
+    return fallbackDrafts.map((fallback) => {
+      const generated = draftsByPlatform.get(fallback.platform);
+
+      if (!generated) {
+        return fallback;
+      }
+
+      return {
+        ...fallback,
+        title: this.truncate(
+          generated.title,
+          fallback.platform === SocialPlatform.PINTEREST ? 95 : 120,
+        ),
+        body: generated.body,
+        hashtags: this.normalizeHashtags(generated.hashtags, article.categoryNames),
+        callToAction: generated.callToAction,
+        imageHeadline: generated.imageHeadline ?? generated.title,
+        imageFooter:
+          generated.imageFooter ?? 'The most meaningful support may begin in small moments.',
+      };
+    });
   }
 
   private generateFallback(
@@ -144,6 +212,7 @@ export class SocialContentGeneratorService {
   private async generateWithOpenAI(
     article: ArticleForGeneration,
     platforms: SocialPlatform[],
+    instructions?: string,
   ): Promise<GeneratedDraft[]> {
     if (!this.client) {
       return [];
@@ -175,6 +244,7 @@ export class SocialContentGeneratorService {
               linkedin: 'Professional, practical angle.',
               x: 'Short post under 260 characters before hashtags when possible.',
             },
+            ...(instructions?.trim() ? { ownerInstructions: instructions.trim() } : {}),
           }),
         },
       ],

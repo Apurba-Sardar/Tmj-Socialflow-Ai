@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 
+import { ClaudeCopywriterService } from './application/claude-copywriter.service.js';
 import { SocialContentGeneratorService } from './application/social-content-generator.service.js';
 import { PrismaModule } from '../prisma/prisma.module.js';
 import { PromptTemplatesModule } from '../prompt-templates/prompt-templates.module.js';
@@ -16,6 +17,7 @@ import { WordPressAutomationService } from './application/wordpress-automation.s
   controllers: [WordPressController],
   providers: [
     WordPressService,
+    ClaudeCopywriterService,
     SocialContentGeneratorService,
     WordPressRepository,
     WordPressRestClient,
