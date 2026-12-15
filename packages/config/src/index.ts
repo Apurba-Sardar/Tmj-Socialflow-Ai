@@ -31,6 +31,8 @@ const environmentSchema = z.object({
   SUPABASE_JWKS_URL: z.string().url().optional(),
   OPENAI_API_KEY: z.string().optional(),
   OPENAI_MODEL: z.string().min(1).default('gpt-4o-mini'),
+  ANTHROPIC_API_KEY: z.string().optional(),
+  ANTHROPIC_MODEL: z.string().min(1).default('claude-opus-5-5'),
   API_PORT: z.coerce.number().int().positive().default(4000),
   API_HOST: z.string().min(1).default('0.0.0.0'),
   API_CORS_ORIGIN: z.string().min(1).default('http://localhost:3000'),
