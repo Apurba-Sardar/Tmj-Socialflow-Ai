@@ -419,7 +419,7 @@ export class SchedulerService implements OnModuleInit, OnModuleDestroy {
             platforms: [channel.platform],
             campaignName: `${article.title} Auto Schedule`,
             prompt:
-              'Generate a publish-ready social post and a premium image asset for automatic daily scheduling. Keep it accurate, unique, and suitable for final human approval.',
+              'Generate a publish-ready social post for automatic daily scheduling. Keep it accurate, unique, and suitable for final human approval.',
             promptVersion: 'auto-scheduler-v1',
           },
           user,

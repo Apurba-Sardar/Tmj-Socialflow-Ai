@@ -42,6 +42,8 @@ jobs:
       API_CORS_ORIGIN: http://localhost:3000
       LOG_LEVEL: info
       NEXT_PUBLIC_API_BASE_URL: http://localhost:4000
+      # Test-only value. Required by the config schema; auth tests fail without it.
+      PINTEREST_TOKEN_ENCRYPTION_KEY: ci-only-pinterest-token-encryption-key
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
