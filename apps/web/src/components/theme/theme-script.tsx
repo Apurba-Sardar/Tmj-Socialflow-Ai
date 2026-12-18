@@ -17,4 +17,3 @@ const themeScript = `
 export function ThemeScript() {
   return <script dangerouslySetInnerHTML={{ __html: themeScript }} />;
 }
-
