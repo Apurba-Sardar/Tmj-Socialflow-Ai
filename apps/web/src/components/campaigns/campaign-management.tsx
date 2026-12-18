@@ -19,7 +19,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 
-import { AppHeader } from '@/components/navigation/app-header';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -388,9 +388,7 @@ export function CampaignManagement({ user }: { user: AuthenticatedUser }) {
   );
 
   return (
-    <div className="sf-app-bg min-h-screen text-foreground">
-      <AppHeader user={user} />
-
+    <AppShell title="Campaigns" user={user}>
       <main className="sf-page-enter mx-auto grid w-full max-w-[96rem] gap-4 px-4 py-5 sm:px-6 lg:px-8">
         {message ? (
           <div className="fixed right-4 top-20 z-40 rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-700 shadow-2xl backdrop-blur dark:text-sky-200">
@@ -720,7 +718,7 @@ export function CampaignManagement({ user }: { user: AuthenticatedUser }) {
           />
         </section>
       </main>
-    </div>
+    </AppShell>
   );
 }
 

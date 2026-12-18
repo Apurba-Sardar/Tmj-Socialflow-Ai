@@ -1,9 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import Link from 'next/link';
 import {
-  ArrowLeft,
   BarChart3,
   CalendarDays,
   CheckSquare,
@@ -13,14 +11,13 @@ import {
   History,
   Image,
   Loader2,
-  Moon,
   Send,
   Sparkles,
   Square,
-  Sun,
   Trash2,
 } from 'lucide-react';
 
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -157,7 +154,13 @@ const tabs: { label: DetailTab; icon: typeof FileText }[] = [
   { label: 'Analytics', icon: BarChart3 },
 ];
 
-export function WordPressPostDetail({ articleId }: { articleId: string; user: AuthenticatedUser }) {
+export function WordPressPostDetail({
+  articleId,
+  user,
+}: {
+  articleId: string;
+  user: AuthenticatedUser;
+}) {
   const apiBaseUrl = getApiBaseUrl();
   const [article, setArticle] = useState<WordPressDetailArticle | null>(null);
   const [activeTab, setActiveTab] = useState<DetailTab>('Overview');
@@ -169,11 +172,9 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
   const [googleAnalyticsLoading, setGoogleAnalyticsLoading] = useState(false);
   const [googleAnalyticsError, setGoogleAnalyticsError] = useState<string | null>(null);
   const [channels, setChannels] = useState<SocialChannelAccount[]>([]);
-  const [darkMode, setDarkMode] = useState<boolean | null>(null);
   const [message, setMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    setDarkMode(document.documentElement.classList.contains('dark'));
     void loadArticle();
     void loadChannels();
   }, [articleId]);
@@ -485,14 +486,6 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
     }
   }
 
-  function toggleTheme() {
-    const current = darkMode ?? document.documentElement.classList.contains('dark');
-    const next = !current;
-    document.documentElement.classList.toggle('dark', next);
-    window.localStorage.setItem('socialflow-theme', next ? 'dark' : 'light');
-    setDarkMode(next);
-  }
-
   const campaigns = article?.campaigns ?? [];
   const generations = campaigns.flatMap((campaign) => campaign.generations);
   const socialDrafts = article?.socialDrafts ?? [];
@@ -501,42 +494,28 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
   const analytics = campaigns.flatMap((campaign) => campaign.analytics);
 
   return (
-    <div className="sf-app-bg min-h-screen text-foreground transition-colors">
-      <header className="sf-premium-header sticky top-0 z-30 dark:border-white/10">
-        <div className="mx-auto flex max-w-[92rem] items-center gap-3 px-4 py-3 sm:px-6 lg:px-8">
-          <Button asChild size="sm" variant="ghost">
-            <Link href="/wordpress-hub">
-              <ArrowLeft className="h-4 w-4" />
-              Hub
-            </Link>
-          </Button>
-          <div className="min-w-0 flex-1">
-            <div className="truncate text-sm font-medium">WordPress post detail</div>
-            <div className="truncate text-xs text-muted-foreground">
-              {article?.connection.siteUrl ?? 'Loading source'}
-            </div>
-          </div>
-          <Button aria-label="Toggle theme" onClick={toggleTheme} size="sm" variant="outline">
-            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
-          <Button
-            className="shrink-0"
-            disabled={generating}
-            onClick={() => {
-              void generateCampaign();
-            }}
-            size="sm"
-          >
-            {generating ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Sparkles className="h-4 w-4" />
-            )}
-            Generate AI Campaign
-          </Button>
-        </div>
-      </header>
-
+    <AppShell
+      actions={
+        <Button
+          disabled={generating}
+          onClick={() => {
+            void generateCampaign();
+          }}
+          size="sm"
+        >
+          {generating ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Sparkles className="h-4 w-4" />
+          )}
+          Generate AI campaign
+        </Button>
+      }
+      back={{ href: '/wordpress-hub', label: 'Hub' }}
+      subtitle={article?.connection.siteUrl}
+      title="WordPress post"
+      user={user}
+    >
       <main className="sf-page-enter sf-premium-shell">
         {message ? (
           <div className="rounded-xl border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-900 shadow-2xl backdrop-blur dark:text-sky-100">
@@ -562,9 +541,9 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
                   </Badge>
                   <Badge variant="outline">{article.authorName ?? 'Unknown author'}</Badge>
                 </div>
-                <h1 className="max-w-5xl text-2xl font-semibold leading-tight tracking-normal text-foreground sm:text-3xl">
+                <h2 className="max-w-5xl text-2xl font-semibold leading-tight tracking-normal text-foreground sm:text-3xl">
                   {article.title}
-                </h1>
+                </h2>
                 <p className="max-w-4xl text-sm leading-6 text-muted-foreground">
                   {article.excerpt}
                 </p>
@@ -666,7 +645,7 @@ export function WordPressPostDetail({ articleId }: { articleId: string; user: Au
           </div>
         )}
       </main>
-    </div>
+    </AppShell>
   );
 }
 
