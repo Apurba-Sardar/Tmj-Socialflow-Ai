@@ -34,7 +34,9 @@ export function AppShell({ user, title, subtitle, back, actions, children }: App
           <AppSidebar user={user} />
         </aside>
         <div className="min-w-0 pb-20 lg:pb-0 lg:pl-60" data-testid="shell-content">
-          <header className="sticky top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl">
+          {/* Sticky only where there is room: on a phone the title and its actions
+              can take three rows, which is too much to pin over the content. */}
+          <header className="top-0 z-30 border-b border-border bg-background/85 backdrop-blur-xl lg:sticky">
             <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
               <BrandIcon className="h-7 w-7 rounded-md lg:hidden" />
               {back ? (

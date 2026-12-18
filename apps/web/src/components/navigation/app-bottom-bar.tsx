@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Menu } from 'lucide-react';
@@ -21,6 +21,13 @@ const tabClass =
 export function AppBottomBar({ user }: { user: ShellUser }) {
   const pathname = usePathname();
   const [moreOpen, setMoreOpen] = useState(false);
+  const moreButton = useRef<HTMLButtonElement>(null);
+
+  // Closing without navigating returns focus to the control that opened it.
+  function onMoreOpenChange(open: boolean) {
+    setMoreOpen(open);
+    if (!open) moreButton.current?.focus();
+  }
   const moreActive = MORE_ITEMS.some((item) => isActive(pathname, item.href));
 
   return (
@@ -51,13 +58,14 @@ export function AppBottomBar({ user }: { user: ShellUser }) {
           onClick={() => {
             setMoreOpen(true);
           }}
+          ref={moreButton}
           type="button"
         >
           <Menu aria-hidden="true" className="h-5 w-5" />
           More
         </button>
       </nav>
-      <Sheet label="More" onOpenChange={setMoreOpen} open={moreOpen}>
+      <Sheet label="More" onOpenChange={onMoreOpenChange} open={moreOpen}>
         <div className="flex h-full flex-col gap-5 px-3 pb-4 pt-14">
           <nav aria-label="More pages" className="flex-1">
             <NavList

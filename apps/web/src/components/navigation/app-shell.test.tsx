@@ -134,6 +134,7 @@ describe('AppShell', () => {
 
     fireEvent.keyDown(document, { key: 'Escape' });
     expect(screen.queryByRole('dialog', { name: 'More' })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More' }));
   });
 
   it('closes the More sheet when a link is chosen', () => {

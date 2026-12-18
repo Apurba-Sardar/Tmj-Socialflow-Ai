@@ -57,4 +57,20 @@ describe('theme wiring', () => {
     expect(css.slice(start, start + 200)).toContain('.dark');
     expect(css.slice(Math.max(0, start - 60), start)).not.toContain('prefers-color-scheme');
   });
+
+  it('keeps element defaults in the base layer so utilities can override them', async () => {
+    const css = await build(['text-xs', 'border-primary']);
+
+    // Unlayered rules beat every utility regardless of specificity, so each
+    // of these declarations must sit inside an `@layer base` block.
+    function enclosingLayer(declaration: string): string {
+      const at = css.lastIndexOf(declaration);
+      expect(at, declaration).toBeGreaterThan(-1);
+      const layerAt = css.lastIndexOf('@layer ', at);
+      return css.slice(layerAt, layerAt + 20);
+    }
+
+    expect(enclosingLayer('border-color: hsl(var(--border))')).toContain('@layer base');
+    expect(enclosingLayer('font: inherit')).toContain('@layer base');
+  });
 });
