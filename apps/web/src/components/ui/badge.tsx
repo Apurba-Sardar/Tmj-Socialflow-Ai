@@ -10,10 +10,12 @@ const badgeVariants = cva(
       variant: {
         default:
           'border-transparent bg-gradient-to-br from-[hsl(var(--brand-from))] to-[hsl(var(--brand-to))] text-white',
-        secondary: 'border-transparent bg-muted/80 text-foreground dark:bg-white/[0.06]',
-        outline: 'border-border/80 bg-background/40 text-foreground dark:bg-white/[0.03]',
-        success: 'border-emerald-500/20 bg-emerald-500/12 text-emerald-700 dark:text-emerald-300',
-        destructive: 'border-rose-500/20 bg-rose-500/12 text-rose-700 dark:text-rose-300',
+        secondary: 'border-transparent bg-muted text-foreground',
+        outline: 'border-border bg-transparent text-foreground',
+        success: 'border-success/20 bg-success/10 text-success',
+        warning: 'border-warning/25 bg-warning/10 text-warning',
+        info: 'border-info/20 bg-info/10 text-info',
+        destructive: 'border-destructive/20 bg-destructive/10 text-destructive',
       },
     },
     defaultVariants: {

@@ -10,11 +10,9 @@ import {
   ChevronLeft,
   ChevronRight,
   FileText,
-  Globe2,
   Layers3,
   Loader2,
   Plus,
-  RadioTower,
   RefreshCw,
   ShieldCheck,
   Sparkles,
@@ -25,15 +23,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { BrandIcon } from '@/components/brand/brand-icon';
-import { AppHeader } from '@/components/navigation/app-header';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Separator } from '@/components/ui/separator';
-import { Sheet } from '@/components/ui/sheet';
 import type { AuthenticatedUser } from '@/lib/auth';
 import { getApiBaseUrl } from '@/lib/env';
 import { cn } from '@/lib/utils';
@@ -139,7 +134,6 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
   const [socialChannels, setSocialChannels] = useState<SocialChannelSummary[]>([]);
   const [selectedArticles, setSelectedArticles] = useState<string[]>([]);
   const [toast, setToast] = useState<Toast | null>(null);
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const [connecting, setConnecting] = useState(false);
   const [disconnectingId, setDisconnectingId] = useState<string | null>(null);
   const [syncing, setSyncing] = useState(false);
@@ -509,491 +503,460 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
     );
   }
 
-  const sidebar = (
-    <HubSidebar
-      connections={connections}
-      user={user}
-      onSync={() => {
-        void syncWordPress();
-      }}
-      syncing={syncing}
-    />
-  );
-
   return (
-    <div className="sf-app-bg min-h-screen text-foreground transition-colors">
-      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-        {sidebar}
-      </Sheet>
-      <div className="grid min-h-screen lg:grid-cols-[17rem_1fr]">
-        <aside className="hidden border-r border-border/70 bg-card/80 backdrop-blur-2xl lg:block dark:border-white/10">
-          {sidebar}
-        </aside>
-        <div className="min-w-0">
-          <AppHeader user={user} />
+    <AppShell
+      actions={
+        <Button
+          disabled={syncing}
+          onClick={() => {
+            void syncWordPress();
+          }}
+          size="sm"
+          variant="outline"
+        >
+          {syncing ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <RefreshCw className="h-4 w-4" />
+          )}
+          Sync now
+        </Button>
+      }
+      subtitle={
+        connections.length
+          ? connections
+              .slice(0, 3)
+              .map((connection) => connection.siteUrl.replace(/^https?:\/\//, ''))
+              .join(', ')
+          : 'No sites connected'
+      }
+      title="WordPress hub"
+      user={user}
+    >
+      <main className="sf-page-enter mx-auto flex w-full max-w-[98rem] flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">
+        {toast ? (
+          <div
+            className={cn(
+              'fixed right-4 top-20 z-40 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur',
+              toast.tone === 'warning'
+                ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200'
+                : toast.tone === 'info'
+                  ? 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-200'
+                  : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200',
+            )}
+          >
+            {toast.message}
+          </div>
+        ) : null}
 
-          <main className="sf-page-enter mx-auto flex w-full max-w-[98rem] flex-col gap-4 px-4 py-5 sm:px-6 lg:px-8">
-            {toast ? (
-              <div
-                className={cn(
-                  'fixed right-4 top-20 z-40 rounded-xl border px-4 py-3 text-sm shadow-2xl backdrop-blur',
-                  toast.tone === 'warning'
-                    ? 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-200'
-                    : toast.tone === 'info'
-                      ? 'border-blue-500/30 bg-blue-500/10 text-blue-700 dark:text-blue-200'
-                      : 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-200',
-                )}
-              >
-                {toast.message}
+        <section className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
+          <div className="space-y-3">
+            <Badge
+              className="w-fit border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+              variant="outline"
+            >
+              <ShieldCheck className="mr-1 h-3.5 w-3.5" />
+              WordPress content intelligence
+            </Badge>
+            <div>
+              <h2 className="text-3xl font-semibold tracking-normal text-foreground">
+                WordPress Hub
+              </h2>
+              <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
+                Sync source content, generate reusable AI campaigns, and track publishing history
+                across every social platform.
+              </p>
+            </div>
+          </div>
+          <div className="sf-card grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/80 p-2 dark:border-white/10">
+            <Stat label="Posts" value={formatNumber(total)} />
+            <Stat label="Campaigns" value={formatNumber(generatedCount)} />
+            <Stat label="Failed" value={formatNumber(failedCount)} />
+          </div>
+        </section>
+
+        <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+          <Card className="border-border/80 bg-card/90 dark:border-white/10">
+            <CardHeader className="pb-4">
+              <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                <div>
+                  <CardTitle className="text-lg">Connected sites</CardTitle>
+                  <CardDescription>
+                    Multiple WordPress websites can feed one campaign library.
+                  </CardDescription>
+                </div>
+                <Button
+                  disabled={!isAdmin || connecting}
+                  onClick={() => {
+                    void connectWordPress();
+                  }}
+                  size="sm"
+                >
+                  {connecting ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Plus className="h-4 w-4" />
+                  )}
+                  Connect
+                </Button>
               </div>
-            ) : null}
+            </CardHeader>
+            <CardContent className="grid gap-3 md:grid-cols-3">
+              <div>
+                <Label htmlFor="site-url">Site URL</Label>
+                <Input
+                  id="site-url"
+                  onChange={(event) => {
+                    setConnectForm((form) => ({ ...form, siteUrl: event.target.value }));
+                  }}
+                  placeholder="https://example.com"
+                  value={connectForm.siteUrl}
+                />
+              </div>
+              <div>
+                <Label htmlFor="wp-username">Username</Label>
+                <Input
+                  id="wp-username"
+                  onChange={(event) => {
+                    setConnectForm((form) => ({ ...form, username: event.target.value }));
+                  }}
+                  placeholder="wordpress user"
+                  value={connectForm.username}
+                />
+              </div>
+              <div>
+                <Label htmlFor="wp-password">Application password</Label>
+                <Input
+                  id="wp-password"
+                  onChange={(event) => {
+                    setConnectForm((form) => ({
+                      ...form,
+                      applicationPassword: event.target.value,
+                    }));
+                  }}
+                  placeholder="xxxx xxxx xxxx xxxx"
+                  type="password"
+                  value={connectForm.applicationPassword}
+                />
+              </div>
+            </CardContent>
+          </Card>
 
-            <section className="flex flex-col gap-4 xl:flex-row xl:items-end xl:justify-between">
-              <div className="space-y-3">
-                <Badge
-                  className="w-fit border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+          <Card className="border-border/80 bg-card/90 dark:border-white/10">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-lg">Source coverage</CardTitle>
+              <CardDescription>Active sync inventory by site.</CardDescription>
+            </CardHeader>
+            <CardContent className="grid gap-2">
+              {connections.length ? (
+                connections.map((connection) => (
+                  <div
+                    className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/70 p-3 dark:border-white/10 dark:bg-white/[0.03]"
+                    key={connection.id}
+                  >
+                    <div className="min-w-0">
+                      <div className="truncate text-sm font-medium">{connection.siteUrl}</div>
+                      <div className="text-xs text-muted-foreground">{connection.username}</div>
+                    </div>
+                    <div className="text-right">
+                      <div className="text-sm font-semibold">
+                        {formatNumber(connection._count.articles)}
+                      </div>
+                      <div className="text-xs text-muted-foreground">posts</div>
+                      <Button
+                        className="mt-2"
+                        disabled={!isAdmin || disconnectingId === connection.id}
+                        onClick={() => {
+                          void disconnectWordPress(connection);
+                        }}
+                        size="sm"
+                        variant="destructive"
+                      >
+                        {disconnectingId === connection.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Trash2 className="h-3.5 w-3.5" />
+                        )}
+                        Disconnect
+                      </Button>
+                    </div>
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground dark:border-white/10">
+                  No WordPress site connected yet.
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </section>
+
+        <WordPressAutomation user={user} />
+
+        <Card className="overflow-hidden border-border/80 bg-card/95 dark:border-white/10">
+          <CardHeader className="gap-4 border-b border-border pb-4 dark:border-white/10">
+            <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
+              <div>
+                <CardTitle className="text-lg">Posts library</CardTitle>
+                <CardDescription>
+                  Search, sort, filter, generate, archive, and inspect synced WordPress content.
+                </CardDescription>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  disabled={!selectedCount || bulkBusy !== null}
+                  onClick={() => {
+                    void runBulk('generate');
+                  }}
+                  size="sm"
+                >
+                  {bulkBusy === 'generate' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <WandSparkles className="h-4 w-4" />
+                  )}
+                  Generate selected
+                </Button>
+                <Button
+                  disabled={!selectedCount || bulkBusy !== null || !isAdmin}
+                  onClick={() => {
+                    void runBulk('archive');
+                  }}
+                  size="sm"
                   variant="outline"
                 >
-                  <ShieldCheck className="mr-1 h-3.5 w-3.5" />
-                  WordPress content intelligence
-                </Badge>
-                <div>
-                  <h1 className="text-3xl font-semibold tracking-normal text-foreground">
-                    WordPress Hub
-                  </h1>
-                  <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
-                    Sync source content, generate reusable AI campaigns, and track publishing
-                    history across every social platform.
-                  </p>
-                </div>
-              </div>
-              <div className="sf-card grid grid-cols-3 gap-2 rounded-xl border border-border bg-card/80 p-2 dark:border-white/10">
-                <Stat label="Posts" value={formatNumber(total)} />
-                <Stat label="Campaigns" value={formatNumber(generatedCount)} />
-                <Stat label="Failed" value={formatNumber(failedCount)} />
-              </div>
-            </section>
-
-            <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-              <Card className="border-border/80 bg-card/90 dark:border-white/10">
-                <CardHeader className="pb-4">
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                    <div>
-                      <CardTitle className="text-lg">Connected sites</CardTitle>
-                      <CardDescription>
-                        Multiple WordPress websites can feed one campaign library.
-                      </CardDescription>
-                    </div>
-                    <Button
-                      disabled={!isAdmin || connecting}
-                      onClick={() => {
-                        void connectWordPress();
-                      }}
-                      size="sm"
-                    >
-                      {connecting ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Plus className="h-4 w-4" />
-                      )}
-                      Connect
-                    </Button>
-                  </div>
-                </CardHeader>
-                <CardContent className="grid gap-3 md:grid-cols-3">
-                  <div>
-                    <Label htmlFor="site-url">Site URL</Label>
-                    <Input
-                      id="site-url"
-                      onChange={(event) => {
-                        setConnectForm((form) => ({ ...form, siteUrl: event.target.value }));
-                      }}
-                      placeholder="https://example.com"
-                      value={connectForm.siteUrl}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="wp-username">Username</Label>
-                    <Input
-                      id="wp-username"
-                      onChange={(event) => {
-                        setConnectForm((form) => ({ ...form, username: event.target.value }));
-                      }}
-                      placeholder="wordpress user"
-                      value={connectForm.username}
-                    />
-                  </div>
-                  <div>
-                    <Label htmlFor="wp-password">Application password</Label>
-                    <Input
-                      id="wp-password"
-                      onChange={(event) => {
-                        setConnectForm((form) => ({
-                          ...form,
-                          applicationPassword: event.target.value,
-                        }));
-                      }}
-                      placeholder="xxxx xxxx xxxx xxxx"
-                      type="password"
-                      value={connectForm.applicationPassword}
-                    />
-                  </div>
-                </CardContent>
-              </Card>
-
-              <Card className="border-border/80 bg-card/90 dark:border-white/10">
-                <CardHeader className="pb-3">
-                  <CardTitle className="text-lg">Source coverage</CardTitle>
-                  <CardDescription>Active sync inventory by site.</CardDescription>
-                </CardHeader>
-                <CardContent className="grid gap-2">
-                  {connections.length ? (
-                    connections.map((connection) => (
-                      <div
-                        className="flex items-center justify-between gap-3 rounded-md border border-border bg-background/70 p-3 dark:border-white/10 dark:bg-white/[0.03]"
-                        key={connection.id}
-                      >
-                        <div className="min-w-0">
-                          <div className="truncate text-sm font-medium">{connection.siteUrl}</div>
-                          <div className="text-xs text-muted-foreground">{connection.username}</div>
-                        </div>
-                        <div className="text-right">
-                          <div className="text-sm font-semibold">
-                            {formatNumber(connection._count.articles)}
-                          </div>
-                          <div className="text-xs text-muted-foreground">posts</div>
-                          <Button
-                            className="mt-2"
-                            disabled={!isAdmin || disconnectingId === connection.id}
-                            onClick={() => {
-                              void disconnectWordPress(connection);
-                            }}
-                            size="sm"
-                            variant="destructive"
-                          >
-                            {disconnectingId === connection.id ? (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            ) : (
-                              <Trash2 className="h-3.5 w-3.5" />
-                            )}
-                            Disconnect
-                          </Button>
-                        </div>
-                      </div>
-                    ))
+                  {bulkBusy === 'archive' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
                   ) : (
-                    <div className="rounded-md border border-dashed border-border p-4 text-sm text-muted-foreground dark:border-white/10">
-                      No WordPress site connected yet.
-                    </div>
+                    <Archive className="h-4 w-4" />
                   )}
-                </CardContent>
-              </Card>
-            </section>
-
-            <WordPressAutomation user={user} />
-
-            <Card className="overflow-hidden border-border/80 bg-card/95 dark:border-white/10">
-              <CardHeader className="gap-4 border-b border-border pb-4 dark:border-white/10">
-                <div className="flex flex-col gap-3 xl:flex-row xl:items-start xl:justify-between">
-                  <div>
-                    <CardTitle className="text-lg">Posts library</CardTitle>
-                    <CardDescription>
-                      Search, sort, filter, generate, archive, and inspect synced WordPress content.
-                    </CardDescription>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <Button
-                      disabled={!selectedCount || bulkBusy !== null}
-                      onClick={() => {
-                        void runBulk('generate');
-                      }}
-                      size="sm"
-                    >
-                      {bulkBusy === 'generate' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <WandSparkles className="h-4 w-4" />
-                      )}
-                      Generate selected
-                    </Button>
-                    <Button
-                      disabled={!selectedCount || bulkBusy !== null || !isAdmin}
-                      onClick={() => {
-                        void runBulk('archive');
-                      }}
-                      size="sm"
-                      variant="outline"
-                    >
-                      {bulkBusy === 'archive' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Archive className="h-4 w-4" />
-                      )}
-                      Archive
-                    </Button>
-                    <Button
-                      disabled={!selectedCount || bulkBusy !== null || !isAdmin}
-                      onClick={() => {
-                        void runBulk('remove');
-                      }}
-                      size="sm"
-                      variant="destructive"
-                    >
-                      {bulkBusy === 'remove' ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="h-4 w-4" />
-                      )}
-                      Remove
-                    </Button>
-                  </div>
-                </div>
-                <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-7">
-                  <FilterInput
-                    icon={FileText}
-                    label="Search post title"
-                    onChange={(value) => {
+                  Archive
+                </Button>
+                <Button
+                  disabled={!selectedCount || bulkBusy !== null || !isAdmin}
+                  onClick={() => {
+                    void runBulk('remove');
+                  }}
+                  size="sm"
+                  variant="destructive"
+                >
+                  {bulkBusy === 'remove' ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    <Trash2 className="h-4 w-4" />
+                  )}
+                  Remove
+                </Button>
+              </div>
+            </div>
+            <div className="grid gap-2 md:grid-cols-2 xl:grid-cols-7">
+              <FilterInput
+                icon={FileText}
+                label="Search post title"
+                onChange={(value) => {
+                  setPage(1);
+                  setSearch(value);
+                }}
+                placeholder="Search by title..."
+                value={search}
+              />
+              <FilterSelect
+                label="Site"
+                onChange={(value) => {
+                  setPage(1);
+                  setConnectionId(value);
+                }}
+                value={connectionId}
+              >
+                <option value="ALL">All sites</option>
+                {connections.map((connection) => (
+                  <option key={connection.id} value={connection.id}>
+                    {connection.siteUrl}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterSelect
+                label="Campaign"
+                onChange={(value) => {
+                  setPage(1);
+                  setStatus(value as CampaignStatus | 'ALL');
+                }}
+                value={status}
+              >
+                {campaignStatuses.map((item) => (
+                  <option key={item.value} value={item.value}>
+                    {item.label}
+                  </option>
+                ))}
+              </FilterSelect>
+              <FilterInput
+                icon={FileText}
+                label="URL path / slug"
+                onChange={(value) => {
+                  setPage(1);
+                  setSlugPath(value);
+                }}
+                placeholder="quotes or full URL"
+                value={slugPath}
+              />
+              <FilterInput
+                icon={Layers3}
+                label="Category slug"
+                onChange={(value) => {
+                  setPage(1);
+                  setCategory(value);
+                }}
+                value={category}
+              />
+              <FilterInput
+                icon={Tags}
+                label="Tag slug"
+                onChange={(value) => {
+                  setPage(1);
+                  setTag(value);
+                }}
+                value={tag}
+              />
+              <FilterSelect
+                label="Sort"
+                onChange={(value) => {
+                  setSortBy(value as SortBy);
+                }}
+                value={sortBy}
+              >
+                <option value="modifiedAt">Modified</option>
+                <option value="publishedAt">Published</option>
+                <option value="lifetimeViews">Lifetime Views</option>
+                <option value="title">Title</option>
+              </FilterSelect>
+              <FilterSelect
+                label="Direction"
+                onChange={(value) => {
+                  setSortDir(value as SortDir);
+                }}
+                value={sortDir}
+              >
+                <option value="desc">Descending</option>
+                <option value="asc">Ascending</option>
+              </FilterSelect>
+            </div>
+            {categories.length || slugPath ? (
+              <div className="flex flex-wrap gap-2">
+                <button
+                  className={cn(
+                    'rounded-md border px-2.5 py-1 text-xs transition',
+                    slugPath === 'quotes'
+                      ? 'border-primary/60 bg-primary/10 text-primary'
+                      : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground dark:border-white/10',
+                  )}
+                  onClick={() => {
+                    setSlugPath('quotes');
+                    setPage(1);
+                  }}
+                  type="button"
+                >
+                  Quotes path
+                </button>
+                {slugPath ? (
+                  <button
+                    className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground dark:border-white/10"
+                    onClick={() => {
+                      setSlugPath('');
                       setPage(1);
-                      setSearch(value);
                     }}
-                    placeholder="Search by title..."
-                    value={search}
-                  />
-                  <FilterSelect
-                    label="Site"
-                    onChange={(value) => {
-                      setPage(1);
-                      setConnectionId(value);
-                    }}
-                    value={connectionId}
+                    type="button"
                   >
-                    <option value="ALL">All sites</option>
-                    {connections.map((connection) => (
-                      <option key={connection.id} value={connection.id}>
-                        {connection.siteUrl}
-                      </option>
-                    ))}
-                  </FilterSelect>
-                  <FilterSelect
-                    label="Campaign"
-                    onChange={(value) => {
-                      setPage(1);
-                      setStatus(value as CampaignStatus | 'ALL');
-                    }}
-                    value={status}
-                  >
-                    {campaignStatuses.map((item) => (
-                      <option key={item.value} value={item.value}>
-                        {item.label}
-                      </option>
-                    ))}
-                  </FilterSelect>
-                  <FilterInput
-                    icon={FileText}
-                    label="URL path / slug"
-                    onChange={(value) => {
-                      setPage(1);
-                      setSlugPath(value);
-                    }}
-                    placeholder="quotes or full URL"
-                    value={slugPath}
-                  />
-                  <FilterInput
-                    icon={Layers3}
-                    label="Category slug"
-                    onChange={(value) => {
-                      setPage(1);
-                      setCategory(value);
-                    }}
-                    value={category}
-                  />
-                  <FilterInput
-                    icon={Tags}
-                    label="Tag slug"
-                    onChange={(value) => {
-                      setPage(1);
-                      setTag(value);
-                    }}
-                    value={tag}
-                  />
-                  <FilterSelect
-                    label="Sort"
-                    onChange={(value) => {
-                      setSortBy(value as SortBy);
-                    }}
-                    value={sortBy}
-                  >
-                    <option value="modifiedAt">Modified</option>
-                    <option value="publishedAt">Published</option>
-                    <option value="lifetimeViews">Lifetime Views</option>
-                    <option value="title">Title</option>
-                  </FilterSelect>
-                  <FilterSelect
-                    label="Direction"
-                    onChange={(value) => {
-                      setSortDir(value as SortDir);
-                    }}
-                    value={sortDir}
-                  >
-                    <option value="desc">Descending</option>
-                    <option value="asc">Ascending</option>
-                  </FilterSelect>
-                </div>
-                {categories.length || slugPath ? (
-                  <div className="flex flex-wrap gap-2">
-                    <button
-                      className={cn(
-                        'rounded-md border px-2.5 py-1 text-xs transition',
-                        slugPath === 'quotes'
-                          ? 'border-primary/60 bg-primary/10 text-primary'
-                          : 'border-border text-muted-foreground hover:border-primary/50 hover:text-foreground dark:border-white/10',
-                      )}
-                      onClick={() => {
-                        setSlugPath('quotes');
-                        setPage(1);
-                      }}
-                      type="button"
-                    >
-                      Quotes path
-                    </button>
-                    {slugPath ? (
-                      <button
-                        className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground dark:border-white/10"
-                        onClick={() => {
-                          setSlugPath('');
-                          setPage(1);
-                        }}
-                        type="button"
-                      >
-                        Clear slug filter
-                      </button>
-                    ) : null}
-                    {categories.map((item) => (
-                      <button
-                        className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground dark:border-white/10"
-                        key={item}
-                        onClick={() => {
-                          setCategory(slugify(item));
-                          setPage(1);
-                        }}
-                        type="button"
-                      >
-                        {item}
-                      </button>
-                    ))}
-                  </div>
+                    Clear slug filter
+                  </button>
                 ) : null}
-                <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.03]">
-                  <BarChart3 className="h-4 w-4" />
-                  {analyticsLoading
-                    ? 'Loading lifetime views for visible posts...'
-                    : 'Google Analytics: lifetime total views per WordPress URL.'}
-                  {analyticsError ? (
-                    <span className="text-amber-600 dark:text-amber-300">{analyticsError}</span>
-                  ) : null}
-                </div>
-              </CardHeader>
-              <CardContent className="p-0">
-                <div className="hidden overflow-x-auto xl:block">
-                  <table className="sf-data-table w-full min-w-[84rem] text-sm">
-                    <thead className="bg-muted/50 text-xs uppercase text-muted-foreground dark:bg-white/[0.03]">
-                      <tr>
-                        <th className="w-12 px-4 py-3 text-left">
-                          <button
-                            aria-label="Select visible posts"
-                            className={cn(
-                              'flex h-4 w-4 items-center justify-center rounded border border-border dark:border-white/20',
-                              allVisibleSelected
-                                ? 'bg-primary text-primary-foreground'
-                                : 'bg-background',
-                            )}
-                            onClick={toggleAllVisible}
-                            type="button"
-                          >
-                            {allVisibleSelected ? <Check className="h-3 w-3" /> : null}
-                          </button>
-                        </th>
-                        <SortableHead
-                          active={sortBy === 'title'}
-                          label="Article"
-                          onClick={() => {
-                            setSortBy('title');
-                            setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
-                          }}
-                        />
-                        <th className="px-4 py-3 text-left">Taxonomy</th>
-                        <th className="px-4 py-3 text-left">Campaign Status</th>
-                        <SortableHead
-                          active={sortBy === 'lifetimeViews'}
-                          label="Lifetime Views"
-                          onClick={() => {
-                            setSortBy('lifetimeViews');
-                            setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
-                          }}
-                        />
-                        <SortableHead
-                          active={sortBy === 'publishedAt'}
-                          label="Published"
-                          onClick={() => {
-                            setSortBy('publishedAt');
-                            setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
-                          }}
-                        />
-                        <th className="px-4 py-3 text-left">History</th>
-                        <th className="sticky right-0 z-10 w-72 bg-muted/95 px-4 py-3 text-right backdrop-blur dark:bg-[#171717]/95">
-                          Actions
-                        </th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {loading ? (
-                        <tr>
-                          <td className="px-4 py-12 text-center text-muted-foreground" colSpan={8}>
-                            <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
-                            Loading WordPress posts
-                          </td>
-                        </tr>
-                      ) : visibleArticles.length ? (
-                        visibleArticles.map((article) => (
-                          <HubRow
-                            analytics={googleAnalytics[article.id]}
-                            article={article}
-                            analyticsLoading={analyticsLoading}
-                            busy={busyId === article.id || bulkBusy !== null}
-                            canRemove={isAdmin}
-                            key={article.id}
-                            onGenerate={() => {
-                              void generateCampaign(article);
-                            }}
-                            onRemove={() => {
-                              void runBulk('remove', [article.id]);
-                            }}
-                            onToggle={() => {
-                              toggleArticle(article.id);
-                            }}
-                            selected={selectedArticles.includes(article.id)}
-                          />
-                        ))
-                      ) : (
-                        <tr>
-                          <td className="px-4 py-12 text-center text-muted-foreground" colSpan={8}>
-                            No WordPress posts match the current filters.
-                          </td>
-                        </tr>
-                      )}
-                    </tbody>
-                  </table>
-                </div>
-
-                <div className="grid gap-3 p-4 xl:hidden">
+                {categories.map((item) => (
+                  <button
+                    className="rounded-md border border-border px-2.5 py-1 text-xs text-muted-foreground transition hover:border-primary/50 hover:text-foreground dark:border-white/10"
+                    key={item}
+                    onClick={() => {
+                      setCategory(slugify(item));
+                      setPage(1);
+                    }}
+                    type="button"
+                  >
+                    {item}
+                  </button>
+                ))}
+              </div>
+            ) : null}
+            <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-background/60 px-3 py-2 text-xs text-muted-foreground dark:border-white/10 dark:bg-white/[0.03]">
+              <BarChart3 className="h-4 w-4" />
+              {analyticsLoading
+                ? 'Loading lifetime views for visible posts...'
+                : 'Google Analytics: lifetime total views per WordPress URL.'}
+              {analyticsError ? (
+                <span className="text-amber-600 dark:text-amber-300">{analyticsError}</span>
+              ) : null}
+            </div>
+          </CardHeader>
+          <CardContent className="p-0">
+            <div className="hidden overflow-x-auto xl:block">
+              <table className="sf-data-table w-full min-w-[84rem] text-sm">
+                <thead className="bg-muted/50 text-xs uppercase text-muted-foreground dark:bg-white/[0.03]">
+                  <tr>
+                    <th className="w-12 px-4 py-3 text-left">
+                      <button
+                        aria-label="Select visible posts"
+                        className={cn(
+                          'flex h-4 w-4 items-center justify-center rounded border border-border dark:border-white/20',
+                          allVisibleSelected
+                            ? 'bg-primary text-primary-foreground'
+                            : 'bg-background',
+                        )}
+                        onClick={toggleAllVisible}
+                        type="button"
+                      >
+                        {allVisibleSelected ? <Check className="h-3 w-3" /> : null}
+                      </button>
+                    </th>
+                    <SortableHead
+                      active={sortBy === 'title'}
+                      label="Article"
+                      onClick={() => {
+                        setSortBy('title');
+                        setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
+                      }}
+                    />
+                    <th className="px-4 py-3 text-left">Taxonomy</th>
+                    <th className="px-4 py-3 text-left">Campaign Status</th>
+                    <SortableHead
+                      active={sortBy === 'lifetimeViews'}
+                      label="Lifetime Views"
+                      onClick={() => {
+                        setSortBy('lifetimeViews');
+                        setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
+                      }}
+                    />
+                    <SortableHead
+                      active={sortBy === 'publishedAt'}
+                      label="Published"
+                      onClick={() => {
+                        setSortBy('publishedAt');
+                        setSortDir((value) => (value === 'asc' ? 'desc' : 'asc'));
+                      }}
+                    />
+                    <th className="px-4 py-3 text-left">History</th>
+                    <th className="sticky right-0 z-10 w-72 bg-muted/95 px-4 py-3 text-right backdrop-blur dark:bg-[#171717]/95">
+                      Actions
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
                   {loading ? (
-                    <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground dark:border-white/10">
-                      <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
-                      Loading WordPress posts
-                    </div>
+                    <tr>
+                      <td className="px-4 py-12 text-center text-muted-foreground" colSpan={8}>
+                        <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
+                        Loading WordPress posts
+                      </td>
+                    </tr>
                   ) : visibleArticles.length ? (
                     visibleArticles.map((article) => (
-                      <MobileArticleCard
+                      <HubRow
                         analytics={googleAnalytics[article.id]}
                         article={article}
                         analyticsLoading={analyticsLoading}
@@ -1013,143 +976,99 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
                       />
                     ))
                   ) : (
-                    <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground dark:border-white/10">
-                      No WordPress posts match the current filters.
-                    </div>
+                    <tr>
+                      <td className="px-4 py-12 text-center text-muted-foreground" colSpan={8}>
+                        No WordPress posts match the current filters.
+                      </td>
+                    </tr>
                   )}
-                </div>
+                </tbody>
+              </table>
+            </div>
 
-                <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
-                  <div className="text-muted-foreground">
-                    {selectedCount ? `${String(selectedCount)} selected - ` : null}
-                    Showing {formatNumber(articles.length)} of {formatNumber(total)} posts
-                  </div>
-                  <div className="flex items-center gap-2">
-                    <select
-                      className="h-9 rounded-md border border-input bg-background px-2 text-sm dark:border-white/10 dark:bg-white/[0.04]"
-                      onChange={(event) => {
-                        setPerPage(Number(event.target.value));
-                        setPage(1);
-                      }}
-                      value={perPage}
-                    >
-                      {[10, 25, 50, 100].map((size) => (
-                        <option key={size} value={size}>
-                          {size} / page
-                        </option>
-                      ))}
-                    </select>
-                    <Button
-                      disabled={page <= 1}
-                      onClick={() => {
-                        setPage((value) => Math.max(value - 1, 1));
-                      }}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <span className="min-w-20 text-center text-xs text-muted-foreground">
-                      {page} / {totalPages}
-                    </span>
-                    <Button
-                      disabled={page >= totalPages}
-                      onClick={() => {
-                        setPage((value) => Math.min(value + 1, totalPages));
-                      }}
-                      size="sm"
-                      variant="outline"
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
+            <div className="grid gap-3 p-4 xl:hidden">
+              {loading ? (
+                <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground dark:border-white/10">
+                  <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin" />
+                  Loading WordPress posts
                 </div>
-              </CardContent>
-            </Card>
-          </main>
-        </div>
-      </div>
-    </div>
-  );
-}
+              ) : visibleArticles.length ? (
+                visibleArticles.map((article) => (
+                  <MobileArticleCard
+                    analytics={googleAnalytics[article.id]}
+                    article={article}
+                    analyticsLoading={analyticsLoading}
+                    busy={busyId === article.id || bulkBusy !== null}
+                    canRemove={isAdmin}
+                    key={article.id}
+                    onGenerate={() => {
+                      void generateCampaign(article);
+                    }}
+                    onRemove={() => {
+                      void runBulk('remove', [article.id]);
+                    }}
+                    onToggle={() => {
+                      toggleArticle(article.id);
+                    }}
+                    selected={selectedArticles.includes(article.id)}
+                  />
+                ))
+              ) : (
+                <div className="rounded-md border border-border p-6 text-center text-sm text-muted-foreground dark:border-white/10">
+                  No WordPress posts match the current filters.
+                </div>
+              )}
+            </div>
 
-function HubSidebar({
-  connections,
-  syncing,
-  user,
-  onSync,
-}: {
-  connections: WordPressConnection[];
-  syncing: boolean;
-  user: AuthenticatedUser;
-  onSync: () => void;
-}) {
-  return (
-    <div className="flex h-full flex-col p-3">
-      <div className="flex items-center gap-3 px-2 py-4">
-        <BrandIcon className="h-10 w-10 rounded-xl" priority />
-        <div>
-          <div className="font-semibold leading-tight">TMJ SocialFlow AI</div>
-          <div className="text-xs text-muted-foreground">WordPress Hub</div>
-        </div>
-      </div>
-      <nav className="mt-4 grid gap-1 text-sm">
-        <Link
-          className="flex items-center gap-3 rounded-md px-3 py-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          href="/dashboard"
-        >
-          <Globe2 className="h-4 w-4" />
-          Dashboard
-        </Link>
-        <Link
-          className="flex items-center gap-3 rounded-md bg-primary px-3 py-2 text-primary-foreground shadow-sm"
-          href="/wordpress-hub"
-        >
-          <FileText className="h-4 w-4" />
-          WordPress Hub
-        </Link>
-        <Link
-          className="flex items-center gap-3 rounded-md px-3 py-2 text-muted-foreground transition hover:bg-muted hover:text-foreground"
-          href="/admin/channels"
-        >
-          <RadioTower className="h-4 w-4" />
-          Channels
-        </Link>
-      </nav>
-      <Separator className="my-4" />
-      <div className="grid gap-2 px-2">
-        <div className="text-xs font-semibold uppercase tracking-[0.18em] text-muted-foreground">
-          Sites
-        </div>
-        {connections.slice(0, 5).map((connection) => (
-          <div className="flex min-w-0 items-center gap-2 text-sm" key={connection.id}>
-            <span className="h-2 w-2 rounded-full bg-emerald-500" />
-            <span className="truncate">{connection.siteUrl.replace(/^https?:\/\//, '')}</span>
-          </div>
-        ))}
-        {!connections.length ? (
-          <div className="text-sm text-muted-foreground">No sites connected.</div>
-        ) : null}
-      </div>
-      <div className="mt-auto rounded-lg border border-border bg-background/70 p-3 text-sm dark:border-white/10 dark:bg-white/[0.03]">
-        <div className="font-medium">{user.email}</div>
-        <div className="text-xs text-muted-foreground">Super Admin</div>
-        <Button
-          className="mt-3 w-full"
-          disabled={syncing}
-          onClick={onSync}
-          size="sm"
-          variant="outline"
-        >
-          {syncing ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <RefreshCw className="h-4 w-4" />
-          )}
-          Sync now
-        </Button>
-      </div>
-    </div>
+            <div className="flex flex-col gap-3 border-t border-border px-4 py-3 text-sm dark:border-white/10 sm:flex-row sm:items-center sm:justify-between">
+              <div className="text-muted-foreground">
+                {selectedCount ? `${String(selectedCount)} selected - ` : null}
+                Showing {formatNumber(articles.length)} of {formatNumber(total)} posts
+              </div>
+              <div className="flex items-center gap-2">
+                <select
+                  className="h-9 rounded-md border border-input bg-background px-2 text-sm dark:border-white/10 dark:bg-white/[0.04]"
+                  onChange={(event) => {
+                    setPerPage(Number(event.target.value));
+                    setPage(1);
+                  }}
+                  value={perPage}
+                >
+                  {[10, 25, 50, 100].map((size) => (
+                    <option key={size} value={size}>
+                      {size} / page
+                    </option>
+                  ))}
+                </select>
+                <Button
+                  disabled={page <= 1}
+                  onClick={() => {
+                    setPage((value) => Math.max(value - 1, 1));
+                  }}
+                  size="sm"
+                  variant="outline"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                </Button>
+                <span className="min-w-20 text-center text-xs text-muted-foreground">
+                  {page} / {totalPages}
+                </span>
+                <Button
+                  disabled={page >= totalPages}
+                  onClick={() => {
+                    setPage((value) => Math.min(value + 1, totalPages));
+                  }}
+                  size="sm"
+                  variant="outline"
+                >
+                  <ChevronRight className="h-4 w-4" />
+                </Button>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+      </main>
+    </AppShell>
   );
 }
 
