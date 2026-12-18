@@ -1,5 +1,7 @@
 @import 'tailwindcss';
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 :root {
   --background: 210 32% 97%;
   --foreground: 222 47% 11%;
@@ -16,6 +18,12 @@
   --destructive-foreground: 210 40% 98%;
   --accent: 158 74% 38%;
   --accent-foreground: 166 100% 97%;
+  --success: 158 74% 32%;
+  --success-foreground: 0 0% 100%;
+  --warning: 32 95% 40%;
+  --warning-foreground: 0 0% 100%;
+  --info: 205 90% 42%;
+  --info-foreground: 0 0% 100%;
   --surface: 0 0% 100%;
   --surface-hover: 210 24% 94%;
   --panel: 210 28% 98%;
@@ -40,11 +48,41 @@
   --destructive-foreground: 210 40% 98%;
   --accent: 158 74% 45%;
   --accent-foreground: 164 100% 8%;
+  --success: 158 64% 52%;
+  --success-foreground: 164 100% 8%;
+  --warning: 38 92% 58%;
+  --warning-foreground: 30 100% 8%;
+  --info: 205 90% 64%;
+  --info-foreground: 210 100% 8%;
   --surface: 240 5% 8%;
   --surface-hover: 219 29% 16%;
   --panel: 222 39% 9%;
   --brand-from: 188 86% 52%;
   --brand-to: 247 83% 70%;
+}
+
+@theme inline {
+  --color-background: hsl(var(--background));
+  --color-foreground: hsl(var(--foreground));
+  --color-card: hsl(var(--card));
+  --color-card-foreground: hsl(var(--card-foreground));
+  --color-primary: hsl(var(--primary));
+  --color-primary-foreground: hsl(var(--primary-foreground));
+  --color-muted: hsl(var(--muted));
+  --color-muted-foreground: hsl(var(--muted-foreground));
+  --color-border: hsl(var(--border));
+  --color-input: hsl(var(--input));
+  --color-ring: hsl(var(--ring));
+  --color-destructive: hsl(var(--destructive));
+  --color-destructive-foreground: hsl(var(--destructive-foreground));
+  --color-accent: hsl(var(--accent));
+  --color-accent-foreground: hsl(var(--accent-foreground));
+  --color-success: hsl(var(--success));
+  --color-success-foreground: hsl(var(--success-foreground));
+  --color-warning: hsl(var(--warning));
+  --color-warning-foreground: hsl(var(--warning-foreground));
+  --color-info: hsl(var(--info));
+  --color-info-foreground: hsl(var(--info-foreground));
 }
 
 * {
@@ -185,22 +223,9 @@ body.sf-dragging-draft * {
 
 .sf-app-bg {
   background:
-    radial-gradient(circle at 8% -8%, hsl(var(--brand-from) / 0.13), transparent 24rem),
-    radial-gradient(circle at 100% 4%, hsl(var(--brand-to) / 0.12), transparent 30rem),
-    linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)) 55%, hsl(var(--panel)));
+    radial-gradient(circle at 0% 0%, hsl(var(--brand-from) / 0.07), transparent 28rem),
+    hsl(var(--background));
   position: relative;
-}
-
-.sf-app-bg::before {
-  background-image:
-    linear-gradient(hsl(var(--foreground) / 0.025) 1px, transparent 1px),
-    linear-gradient(90deg, hsl(var(--foreground) / 0.025) 1px, transparent 1px);
-  background-size: 48px 48px;
-  content: '';
-  inset: 0;
-  pointer-events: none;
-  position: absolute;
-  mask-image: linear-gradient(to bottom, black, transparent 72%);
 }
 
 .sf-card {
