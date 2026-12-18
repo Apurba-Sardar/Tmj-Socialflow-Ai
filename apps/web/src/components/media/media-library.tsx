@@ -1,18 +1,12 @@
 'use client';
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
-import Link from 'next/link';
-import type { Route } from 'next';
-import { usePathname } from 'next/navigation';
 import {
   Archive,
-  CalendarDays,
   Check,
   Download,
   FileImage,
   Folder,
-  ImageIcon,
-  LayoutDashboard,
   Plus,
   Search,
   Sparkles,
@@ -22,14 +16,12 @@ import {
   type LucideIcon,
 } from 'lucide-react';
 
-import { BrandIcon } from '@/components/brand/brand-icon';
-import { AppHeader } from '@/components/navigation/app-header';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Separator } from '@/components/ui/separator';
-import { Sheet } from '@/components/ui/sheet';
 import type { AuthenticatedUser } from '@/lib/auth';
 import { getApiBaseUrl } from '@/lib/env';
 import { cn } from '@/lib/utils';
@@ -50,12 +42,6 @@ interface MediaAsset {
   accent: string;
 }
 
-const navigation: { label: string; href: string; icon: LucideIcon }[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'Media Library', href: '/media-library', icon: ImageIcon },
-  { label: 'Scheduler', href: '/scheduler', icon: CalendarDays },
-];
-
 export function MediaLibrary({ user }: { user: AuthenticatedUser }) {
   const [assets, setAssets] = useState<MediaAsset[]>([]);
   const [selectedFolder, setSelectedFolder] = useState<string>('All');
@@ -66,7 +52,6 @@ export function MediaLibrary({ user }: { user: AuthenticatedUser }) {
   const [query, setQuery] = useState('');
   const [aiSearch, setAiSearch] = useState(true);
   const [dragActive, setDragActive] = useState(false);
-  const [navigationOpen, setNavigationOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -165,161 +150,112 @@ export function MediaLibrary({ user }: { user: AuthenticatedUser }) {
   }
 
   return (
-    <div className="sf-app-bg min-h-screen text-foreground">
-      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-        <MediaSidebar user={user} />
-      </Sheet>
-      <div className="grid min-h-screen lg:grid-cols-[18rem_1fr]">
-        <aside className="hidden border-r bg-card text-card-foreground lg:block">
-          <MediaSidebar user={user} />
-        </aside>
-        <div className="min-w-0">
-          <AppHeader user={user} />
-
-          <main className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[15rem_1fr_21rem] lg:px-8">
-            <FilterPanel
-              availableTags={availableTags}
-              collections={collections}
-              folders={folders}
-              selectedCollection={selectedCollection}
-              selectedFolder={selectedFolder}
-              selectedTags={selectedTags}
-              onCollectionChange={setSelectedCollection}
-              onFolderChange={setSelectedFolder}
-              onTagToggle={toggleTag}
-            />
-            <section className="min-w-0 space-y-6">
-              <Card>
-                <CardContent className="p-4">
-                  <div className="flex flex-col gap-3 md:flex-row">
-                    <div className="flex min-h-10 flex-1 items-center gap-2 rounded-md border px-3">
-                      {aiSearch ? (
-                        <WandSparkles className="h-4 w-4 text-[hsl(var(--accent))]" />
-                      ) : (
-                        <Search className="h-4 w-4 text-muted-foreground" />
-                      )}
-                      <Input
-                        aria-label="Search media"
-                        className="h-8 border-0 p-0 focus-visible:ring-0"
-                        onChange={(event) => {
-                          setQuery(event.target.value);
-                        }}
-                        placeholder="Search by name, campaign, tag, intent, or visual meaning"
-                        value={query}
-                      />
-                    </div>
-                    <Button
-                      onClick={() => {
-                        setAiSearch((enabled) => !enabled);
-                      }}
-                      variant={aiSearch ? 'default' : 'outline'}
-                    >
-                      <Sparkles className="h-4 w-4" />
-                      AI Search
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-
-              <div
-                className={cn(
-                  'rounded-lg border border-dashed p-6 transition-colors',
-                  dragActive ? 'border-primary bg-primary/5' : 'border-border bg-card',
-                )}
-                onDragLeave={() => {
-                  setDragActive(false);
-                }}
-                onDragOver={(event) => {
-                  event.preventDefault();
-                  setDragActive(true);
-                }}
-                onDrop={onDrop}
-              >
-                <input
-                  className="hidden"
-                  multiple
-                  onChange={onFilesSelected}
-                  ref={fileInputRef}
-                  type="file"
-                />
-                <div className="flex flex-col items-center gap-3 text-center">
-                  <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary/10 text-primary">
-                    <UploadCloud className="h-6 w-6" />
-                  </div>
-                  <div>
-                    <p className="font-medium">Drop media files to upload and compress</p>
-                    <p className="text-sm text-muted-foreground">
-                      Images, video, and documents are organized into folders and collections.
-                    </p>
-                  </div>
-                  <Button
-                    onClick={() => {
-                      fileInputRef.current?.click();
+    <AppShell title="Media" user={user}>
+      <main className="mx-auto grid w-full max-w-7xl gap-4 px-4 py-5 sm:px-6 lg:grid-cols-[15rem_1fr_21rem] lg:px-8">
+        <FilterPanel
+          availableTags={availableTags}
+          collections={collections}
+          folders={folders}
+          selectedCollection={selectedCollection}
+          selectedFolder={selectedFolder}
+          selectedTags={selectedTags}
+          onCollectionChange={setSelectedCollection}
+          onFolderChange={setSelectedFolder}
+          onTagToggle={toggleTag}
+        />
+        <section className="min-w-0 space-y-6">
+          <Card>
+            <CardContent className="p-4">
+              <div className="flex flex-col gap-3 md:flex-row">
+                <div className="flex min-h-10 flex-1 items-center gap-2 rounded-md border px-3">
+                  {aiSearch ? (
+                    <WandSparkles className="h-4 w-4 text-[hsl(var(--accent))]" />
+                  ) : (
+                    <Search className="h-4 w-4 text-muted-foreground" />
+                  )}
+                  <Input
+                    aria-label="Search media"
+                    className="h-8 border-0 p-0 focus-visible:ring-0"
+                    onChange={(event) => {
+                      setQuery(event.target.value);
                     }}
-                    variant="outline"
-                  >
-                    <Plus className="h-4 w-4" />
-                    Select files
-                  </Button>
-                </div>
-              </div>
-
-              <BulkToolbar selectedCount={selectedAssets.length} selectedAssets={selectedAssets} />
-
-              <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-                {filteredAssets.map((asset) => (
-                  <AssetCard
-                    asset={asset}
-                    key={asset.id}
-                    onPreview={setPreviewAssetId}
-                    onToggle={toggleAsset}
-                    selected={selectedAssetIds.includes(asset.id)}
+                    placeholder="Search by name, campaign, tag, intent, or visual meaning"
+                    value={query}
                   />
-                ))}
+                </div>
+                <Button
+                  onClick={() => {
+                    setAiSearch((enabled) => !enabled);
+                  }}
+                  variant={aiSearch ? 'default' : 'outline'}
+                >
+                  <Sparkles className="h-4 w-4" />
+                  AI Search
+                </Button>
               </div>
-            </section>
-            <PreviewPanel asset={previewAsset} />
-          </main>
-        </div>
-      </div>
-    </div>
-  );
-}
+            </CardContent>
+          </Card>
 
-function MediaSidebar({ user }: { user: AuthenticatedUser }) {
-  const pathname = usePathname();
-
-  return (
-    <div className="flex h-full min-h-screen flex-col px-4 py-5">
-      <div className="flex items-center gap-3 px-2">
-        <BrandIcon className="h-10 w-10 rounded-xl" priority />
-        <div>
-          <p className="text-sm font-semibold">TMJ SocialFlow AI</p>
-          <p className="text-xs text-muted-foreground">Asset Operations</p>
-        </div>
-      </div>
-      <nav className="mt-8 space-y-1">
-        {navigation.map((item) => (
-          <Link
+          <div
             className={cn(
-              'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              pathname === item.href
-                ? 'bg-primary text-primary-foreground'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              'rounded-lg border border-dashed p-6 transition-colors',
+              dragActive ? 'border-primary bg-primary/5' : 'border-border bg-card',
             )}
-            href={item.href as Route}
-            key={item.href}
+            onDragLeave={() => {
+              setDragActive(false);
+            }}
+            onDragOver={(event) => {
+              event.preventDefault();
+              setDragActive(true);
+            }}
+            onDrop={onDrop}
           >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="mt-auto rounded-md border p-3">
-        <p className="text-xs text-muted-foreground">Workspace owner</p>
-        <p className="mt-1 break-words text-sm font-medium">{user.email}</p>
-      </div>
-    </div>
+            <input
+              className="hidden"
+              multiple
+              onChange={onFilesSelected}
+              ref={fileInputRef}
+              type="file"
+            />
+            <div className="flex flex-col items-center gap-3 text-center">
+              <div className="flex h-12 w-12 items-center justify-center rounded-md bg-primary/10 text-primary">
+                <UploadCloud className="h-6 w-6" />
+              </div>
+              <div>
+                <p className="font-medium">Drop media files to upload and compress</p>
+                <p className="text-sm text-muted-foreground">
+                  Images, video, and documents are organized into folders and collections.
+                </p>
+              </div>
+              <Button
+                onClick={() => {
+                  fileInputRef.current?.click();
+                }}
+                variant="outline"
+              >
+                <Plus className="h-4 w-4" />
+                Select files
+              </Button>
+            </div>
+          </div>
+
+          <BulkToolbar selectedCount={selectedAssets.length} selectedAssets={selectedAssets} />
+
+          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {filteredAssets.map((asset) => (
+              <AssetCard
+                asset={asset}
+                key={asset.id}
+                onPreview={setPreviewAssetId}
+                onToggle={toggleAsset}
+                selected={selectedAssetIds.includes(asset.id)}
+              />
+            ))}
+          </div>
+        </section>
+        <PreviewPanel asset={previewAsset} />
+      </main>
+    </AppShell>
   );
 }
 

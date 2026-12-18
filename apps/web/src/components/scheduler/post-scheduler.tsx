@@ -1,9 +1,6 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import Link from 'next/link';
-import type { Route } from 'next';
-import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
   AtSign,
@@ -11,40 +8,30 @@ import {
   Camera,
   CalendarPlus,
   CalendarClock,
-  CalendarDays,
   CheckSquare,
   ChevronLeft,
   ChevronRight,
   ExternalLink,
-  FileText,
   ImageIcon,
-  LayoutDashboard,
-  Library,
   Loader2,
-  Menu,
   MessageSquareText,
-  Moon,
   Pencil,
   Plus,
-  RadioTower,
   RefreshCw,
   Search,
   Send,
   Square,
-  Sun,
   Trash2,
   Wand2,
   Zap,
   type LucideIcon,
 } from 'lucide-react';
 
-import { LogoutButton } from '@/components/auth/logout-button';
-import { BrandIcon } from '@/components/brand/brand-icon';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Sheet } from '@/components/ui/sheet';
 import type { AuthenticatedUser } from '@/lib/auth';
 import { getApiBaseUrl } from '@/lib/env';
 import { cn } from '@/lib/utils';
@@ -162,14 +149,6 @@ interface PlatformOption {
   tone: string;
 }
 
-const navigation: { label: string; href: string; icon: LucideIcon }[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'WordPress Hub', href: '/wordpress-hub', icon: FileText },
-  { label: 'Media Library', href: '/media-library', icon: Library },
-  { label: 'Scheduler', href: '/scheduler', icon: CalendarDays },
-  { label: 'Channels', href: '/admin/channels', icon: RadioTower },
-];
-
 const fallbackPlatform: PlatformOption = {
   platform: 'FACEBOOK',
   label: 'Facebook',
@@ -209,8 +188,6 @@ export function PostScheduler({ user }: { user: AuthenticatedUser }) {
   const [reschedulingId, setReschedulingId] = useState<string | null>(null);
   const [publishingId, setPublishingId] = useState<string | null>(null);
   const [draggedDraftId, setDraggedDraftId] = useState<string | null>(null);
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState<boolean | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
   const [form, setForm] = useState<DraftForm>({
     title: '',
@@ -225,7 +202,6 @@ export function PostScheduler({ user }: { user: AuthenticatedUser }) {
   });
 
   useEffect(() => {
-    setDarkMode(document.documentElement.classList.contains('dark'));
     void loadCalendarData();
   }, []);
 
@@ -679,269 +655,186 @@ export function PostScheduler({ user }: { user: AuthenticatedUser }) {
     }, 3200);
   }
 
-  function toggleTheme() {
-    const current = darkMode ?? document.documentElement.classList.contains('dark');
-    const next = !current;
-    document.documentElement.classList.toggle('dark', next);
-    window.localStorage.setItem('socialflow-theme', next ? 'dark' : 'light');
-    setDarkMode(next);
-  }
-
   return (
-    <div className="sf-app-bg min-h-screen text-foreground">
-      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-        <SchedulerSidebar user={user} />
-      </Sheet>
-      <div className="grid min-h-screen lg:grid-cols-[17rem_1fr]">
-        <aside className="hidden border-r border-border/70 bg-card/90 backdrop-blur-xl dark:border-white/10 lg:block">
-          <SchedulerSidebar user={user} />
-        </aside>
-
-        <div className="min-w-0">
-          <header className="sf-premium-header sticky top-0 z-30 dark:border-white/10">
-            <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 xl:px-8">
-              <Button
-                aria-label="Open navigation"
-                className="lg:hidden"
-                onClick={() => {
-                  setNavigationOpen(true);
-                }}
-                size="sm"
-                variant="ghost"
-              >
-                <Menu className="h-5 w-5" />
-              </Button>
-              <div className="min-w-0 flex-1">
-                <h1 className="truncate text-lg font-semibold tracking-normal">Content Calendar</h1>
-                <p className="hidden text-sm text-muted-foreground md:block">
-                  Schedule, review, and monitor publishing across every channel.
-                </p>
-              </div>
-              <ViewSwitcher view={view} onViewChange={setView} />
-              <Button aria-label="Toggle theme" onClick={toggleTheme} size="sm" variant="outline">
-                {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-              </Button>
-              <LogoutButton />
-            </div>
-          </header>
-
-          <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 px-4 py-4 sm:px-6 xl:px-8">
-            {toast ? (
-              <div
-                className={cn(
-                  'rounded-lg border px-4 py-3 text-sm shadow-sm',
-                  toast.tone === 'success'
-                    ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
-                    : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
-                )}
-              >
-                {toast.message}
-              </div>
-            ) : null}
-
-            <section className="space-y-3">
-              <PlannerHero
-                autoPlanning={autoPlanning}
-                draftCount={unscheduledDraftCount}
-                scheduledDraftCount={scheduledDraftCount}
-                needsReviewCount={needsReviewCount}
-                pendingApprovalCount={pendingApprovalIds.length}
-                publishedCount={publishedCount}
-                scheduledCount={scheduledCount}
-                selectedDate={selectedDate}
-                setSelectedDate={setSelectedDate}
-                view={view}
-                onApprovePending={() => {
-                  void approveVisiblePendingPosts();
-                }}
-                onAutoPlan={() => {
-                  void createAiDailyPlan();
-                }}
-              />
-              <PlannerFilters
-                onRefresh={() => {
-                  void loadCalendarData();
-                }}
-                search={search}
-                selectedPlatform={selectedPlatform}
-                setSearch={setSearch}
-                setSelectedPlatform={setSelectedPlatform}
-              />
-            </section>
-
-            <section className="grid items-start gap-4 xl:grid-cols-[19rem_minmax(0,1fr)_24rem]">
-              <DraftInbox
-                deletingDrafts={deletingDrafts}
-                draftFilter={draftFilter}
-                draftSearch={draftSearch}
-                drafts={visibleDrafts}
-                loading={loadingDrafts}
-                onDeleteDraft={(id) => {
-                  void handleBulkDeleteDrafts([id]);
-                }}
-                onDeleteSelected={() => {
-                  void handleBulkDeleteDrafts(selectedDraftIds);
-                }}
-                onDragEnd={resetDraftDrag}
-                onDragStart={(draftId) => {
-                  document.body.classList.add('sf-dragging-draft');
-                  setDraggedDraftId(draftId);
-                }}
-                onRefresh={() => {
-                  void loadDrafts();
-                }}
-                onSchedule={(draftId, hour) => {
-                  void scheduleGeneratedDraft(draftId, selectedDate, hour);
-                }}
-                onSelectAllDrafts={() => {
-                  if (selectedDraftIds.length === visibleDrafts.length) {
-                    setSelectedDraftIds([]);
-                  } else {
-                    setSelectedDraftIds(visibleDrafts.map((d) => d.id));
-                  }
-                }}
-                onToggleSelectDraft={(id) => {
-                  setSelectedDraftIds((prev) =>
-                    prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
-                  );
-                }}
-                schedulingDraftId={schedulingDraftId}
-                selectedDraftIds={selectedDraftIds}
-                setDraftFilter={setDraftFilter}
-                setDraftSearch={setDraftSearch}
-              />
-              <div className="min-w-0">
-                {view === 'month' ? (
-                  <MonthPlanner
-                    draggedDraftId={draggedDraftId}
-                    posts={filteredPosts}
-                    selectedPostId={selectedPost?.id ?? null}
-                    selectedDate={selectedDate}
-                    visibleDates={visibleDates}
-                    onSelectDate={setSelectedDate}
-                    onSelectPost={selectPost}
-                    onDropDraft={(date) => {
-                      scheduleDraggedDraft(date, 9);
-                    }}
-                  />
-                ) : view === 'list' ? (
-                  <ListPlanner
-                    approvingId={approvingId}
-                    posts={filteredPosts}
-                    publishingId={publishingId}
-                    reschedulingId={reschedulingId}
-                    selectedPostId={selectedPost?.id ?? null}
-                    onApprove={(id) => {
-                      void approveScheduledPost(id);
-                    }}
-                    onPostNow={(post) => {
-                      void publishPostNow(post);
-                    }}
-                    onSelectPost={selectPost}
-                  />
-                ) : (
-                  <WeekPlanner
-                    draggedDraftId={draggedDraftId}
-                    loading={loading}
-                    posts={filteredPosts}
-                    selectedPostId={selectedPost?.id ?? null}
-                    selectedDate={selectedDate}
-                    visibleDates={visibleDates}
-                    onSelectDate={setSelectedDate}
-                    onSelectPost={selectPost}
-                    onDropDraft={scheduleDraggedDraft}
-                  />
-                )}
-              </div>
-
-              <aside className="grid gap-4 xl:sticky xl:top-24">
-                <SelectedPostPanel
-                  approving={
-                    selectedPost ? approvingId === selectedPost.id || approvingId === 'bulk' : false
-                  }
-                  channels={channels}
-                  post={selectedPost}
-                  publishing={selectedPost ? publishingId === selectedPost.id : false}
-                  rescheduling={selectedPost ? reschedulingId === selectedPost.id : false}
-                  timeEditor={timeEditor}
-                  setTimeEditor={setTimeEditor}
-                  onApprove={(post) => {
-                    void approveScheduledPost(post.id);
-                  }}
-                  onPostNow={(post) => {
-                    void publishPostNow(post);
-                  }}
-                  onSaveTime={(post) => {
-                    void updateScheduledTime(post, timeEditor.date, timeEditor.time);
-                  }}
-                />
-                <CreatePostPanel
-                  creating={creating}
-                  form={form}
-                  setForm={setForm}
-                  onCreate={() => {
-                    void createScheduledPost();
-                  }}
-                />
-                <ReviewQueue
-                  approvingId={approvingId}
-                  posts={posts}
-                  selectedPostId={selectedPost?.id ?? null}
-                  onApprove={(id) => {
-                    void approveScheduledPost(id);
-                  }}
-                  onSelectPost={selectPost}
-                />
-                <DayWorkload
-                  date={selectedDate}
-                  posts={selectedDayPosts}
-                  draftCount={dailySlotsUsed}
-                />
-                <ChannelHealth posts={posts} />
-              </aside>
-            </section>
-          </main>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-function SchedulerSidebar({ user }: { user: AuthenticatedUser }) {
-  const pathname = usePathname();
-
-  return (
-    <div className="flex h-full min-h-screen flex-col px-4 py-5">
-      <div className="flex items-center gap-3 px-2">
-        <BrandIcon className="h-10 w-10 rounded-xl" priority />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">TMJ SocialFlow AI</p>
-          <p className="text-xs text-muted-foreground">Publishing planner</p>
-        </div>
-      </div>
-      <nav className="mt-8 space-y-1">
-        {navigation.map((item) => (
-          <Link
+    <AppShell
+      actions={<ViewSwitcher onViewChange={setView} view={view} />}
+      subtitle="Schedule, review, and monitor publishing across every channel."
+      title="Scheduler"
+      user={user}
+    >
+      <main className="mx-auto flex w-full max-w-[96rem] flex-col gap-4 px-4 py-4 sm:px-6 xl:px-8">
+        {toast ? (
+          <div
             className={cn(
-              'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
-              pathname === item.href
-                ? 'bg-primary text-primary-foreground shadow-sm'
-                : 'text-muted-foreground hover:bg-muted hover:text-foreground dark:hover:bg-white/[0.05]',
+              'rounded-lg border px-4 py-3 text-sm shadow-sm',
+              toast.tone === 'success'
+                ? 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300'
+                : 'border-amber-500/30 bg-amber-500/10 text-amber-700 dark:text-amber-300',
             )}
-            href={item.href as Route}
-            key={item.href}
           >
-            <item.icon className="h-4 w-4" />
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-      <div className="mt-auto rounded-lg border border-border bg-background/70 p-3 text-sm dark:border-white/10 dark:bg-white/[0.03]">
-        <p className="text-xs text-muted-foreground">Signed in as</p>
-        <p className="mt-1 break-words font-medium">{user.email}</p>
-        <p className="mt-1 text-xs text-muted-foreground">Super Admin</p>
-      </div>
-    </div>
+            {toast.message}
+          </div>
+        ) : null}
+
+        <section className="space-y-3">
+          <PlannerHero
+            autoPlanning={autoPlanning}
+            draftCount={unscheduledDraftCount}
+            scheduledDraftCount={scheduledDraftCount}
+            needsReviewCount={needsReviewCount}
+            pendingApprovalCount={pendingApprovalIds.length}
+            publishedCount={publishedCount}
+            scheduledCount={scheduledCount}
+            selectedDate={selectedDate}
+            setSelectedDate={setSelectedDate}
+            view={view}
+            onApprovePending={() => {
+              void approveVisiblePendingPosts();
+            }}
+            onAutoPlan={() => {
+              void createAiDailyPlan();
+            }}
+          />
+          <PlannerFilters
+            onRefresh={() => {
+              void loadCalendarData();
+            }}
+            search={search}
+            selectedPlatform={selectedPlatform}
+            setSearch={setSearch}
+            setSelectedPlatform={setSelectedPlatform}
+          />
+        </section>
+
+        <section className="grid items-start gap-4 xl:grid-cols-[19rem_minmax(0,1fr)_24rem]">
+          <DraftInbox
+            deletingDrafts={deletingDrafts}
+            draftFilter={draftFilter}
+            draftSearch={draftSearch}
+            drafts={visibleDrafts}
+            loading={loadingDrafts}
+            onDeleteDraft={(id) => {
+              void handleBulkDeleteDrafts([id]);
+            }}
+            onDeleteSelected={() => {
+              void handleBulkDeleteDrafts(selectedDraftIds);
+            }}
+            onDragEnd={resetDraftDrag}
+            onDragStart={(draftId) => {
+              document.body.classList.add('sf-dragging-draft');
+              setDraggedDraftId(draftId);
+            }}
+            onRefresh={() => {
+              void loadDrafts();
+            }}
+            onSchedule={(draftId, hour) => {
+              void scheduleGeneratedDraft(draftId, selectedDate, hour);
+            }}
+            onSelectAllDrafts={() => {
+              if (selectedDraftIds.length === visibleDrafts.length) {
+                setSelectedDraftIds([]);
+              } else {
+                setSelectedDraftIds(visibleDrafts.map((d) => d.id));
+              }
+            }}
+            onToggleSelectDraft={(id) => {
+              setSelectedDraftIds((prev) =>
+                prev.includes(id) ? prev.filter((i) => i !== id) : [...prev, id],
+              );
+            }}
+            schedulingDraftId={schedulingDraftId}
+            selectedDraftIds={selectedDraftIds}
+            setDraftFilter={setDraftFilter}
+            setDraftSearch={setDraftSearch}
+          />
+          <div className="min-w-0">
+            {view === 'month' ? (
+              <MonthPlanner
+                draggedDraftId={draggedDraftId}
+                posts={filteredPosts}
+                selectedPostId={selectedPost?.id ?? null}
+                selectedDate={selectedDate}
+                visibleDates={visibleDates}
+                onSelectDate={setSelectedDate}
+                onSelectPost={selectPost}
+                onDropDraft={(date) => {
+                  scheduleDraggedDraft(date, 9);
+                }}
+              />
+            ) : view === 'list' ? (
+              <ListPlanner
+                approvingId={approvingId}
+                posts={filteredPosts}
+                publishingId={publishingId}
+                reschedulingId={reschedulingId}
+                selectedPostId={selectedPost?.id ?? null}
+                onApprove={(id) => {
+                  void approveScheduledPost(id);
+                }}
+                onPostNow={(post) => {
+                  void publishPostNow(post);
+                }}
+                onSelectPost={selectPost}
+              />
+            ) : (
+              <WeekPlanner
+                draggedDraftId={draggedDraftId}
+                loading={loading}
+                posts={filteredPosts}
+                selectedPostId={selectedPost?.id ?? null}
+                selectedDate={selectedDate}
+                visibleDates={visibleDates}
+                onSelectDate={setSelectedDate}
+                onSelectPost={selectPost}
+                onDropDraft={scheduleDraggedDraft}
+              />
+            )}
+          </div>
+
+          <aside className="grid gap-4 xl:sticky xl:top-24">
+            <SelectedPostPanel
+              approving={
+                selectedPost ? approvingId === selectedPost.id || approvingId === 'bulk' : false
+              }
+              channels={channels}
+              post={selectedPost}
+              publishing={selectedPost ? publishingId === selectedPost.id : false}
+              rescheduling={selectedPost ? reschedulingId === selectedPost.id : false}
+              timeEditor={timeEditor}
+              setTimeEditor={setTimeEditor}
+              onApprove={(post) => {
+                void approveScheduledPost(post.id);
+              }}
+              onPostNow={(post) => {
+                void publishPostNow(post);
+              }}
+              onSaveTime={(post) => {
+                void updateScheduledTime(post, timeEditor.date, timeEditor.time);
+              }}
+            />
+            <CreatePostPanel
+              creating={creating}
+              form={form}
+              setForm={setForm}
+              onCreate={() => {
+                void createScheduledPost();
+              }}
+            />
+            <ReviewQueue
+              approvingId={approvingId}
+              posts={posts}
+              selectedPostId={selectedPost?.id ?? null}
+              onApprove={(id) => {
+                void approveScheduledPost(id);
+              }}
+              onSelectPost={selectPost}
+            />
+            <DayWorkload date={selectedDate} posts={selectedDayPosts} draftCount={dailySlotsUsed} />
+            <ChannelHealth posts={posts} />
+          </aside>
+        </section>
+      </main>
+    </AppShell>
   );
 }
 

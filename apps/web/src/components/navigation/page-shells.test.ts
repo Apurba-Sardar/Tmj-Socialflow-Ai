@@ -29,4 +29,21 @@ describe('pages use the shared shell', () => {
     expect(source).not.toContain("'socialflow-theme'");
     expect(source).not.toContain("'sf-theme'");
   });
+
+  const sidebarPages = [
+    ['components/scheduler/post-scheduler.tsx', 'SchedulerSidebar'],
+    ['components/media/media-library.tsx', 'MediaSidebar'],
+    ['components/wordpress/wordpress-hub.tsx', 'HubSidebar'],
+  ] as const;
+
+  it.each(sidebarPages)('%s renders AppShell and drops %s', (path, sidebar) => {
+    const source = read(path);
+
+    expect(source).toContain('<AppShell');
+    expect(source).not.toContain(sidebar);
+    expect(source).not.toContain('AppHeader');
+    expect(source).not.toContain('LogoutButton');
+    expect(source).not.toContain('sf-app-bg');
+    expect(source).not.toContain("'socialflow-theme'");
+  });
 });
