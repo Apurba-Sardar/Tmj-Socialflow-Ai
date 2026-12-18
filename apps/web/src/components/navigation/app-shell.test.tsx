@@ -137,6 +137,33 @@ describe('AppShell', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'More' }));
   });
 
+  it('keeps keyboard focus inside the More sheet', () => {
+    renderShell();
+    fireEvent.click(screen.getByRole('button', { name: 'More' }));
+    const sheet = screen.getByRole('dialog', { name: 'More' });
+    const focusable = within(sheet)
+      .getAllByRole('button')
+      .concat(within(sheet).getAllByRole('link'));
+    const close = within(sheet).getByRole('button', { name: 'Close' });
+    const signOut = within(sheet).getByRole('button', { name: 'Sign out' });
+
+    expect(focusable.length).toBeGreaterThan(2);
+
+    signOut.focus();
+    fireEvent.keyDown(document, { key: 'Tab' });
+    expect(document.activeElement).toBe(close);
+
+    fireEvent.keyDown(document, { key: 'Tab', shiftKey: true });
+    expect(document.activeElement).toBe(signOut);
+  });
+
+  it('reserves room for the title beside the actions', () => {
+    renderShell({ actions: <button type="button">New post</button> });
+
+    const titleBlock = screen.getByRole('heading', { name: 'Scheduler' }).parentElement;
+    expect(titleBlock?.className).toContain('min-w-32');
+  });
+
   it('closes the More sheet when a link is chosen', () => {
     renderShell();
     fireEvent.click(screen.getByRole('button', { name: 'More' }));

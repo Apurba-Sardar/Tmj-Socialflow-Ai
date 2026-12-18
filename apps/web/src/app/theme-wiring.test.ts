@@ -52,10 +52,12 @@ describe('theme wiring', () => {
   it('compiles dark variants to the .dark class, not an OS media query', async () => {
     const css = await build(['dark:bg-card']);
     const start = css.indexOf('.dark\\:bg-card');
-
     expect(start).toBeGreaterThan(-1);
-    expect(css.slice(start, start + 200)).toContain('.dark');
-    expect(css.slice(Math.max(0, start - 60), start)).not.toContain('prefers-color-scheme');
+
+    // Tailwind nests the condition inside the rule, so inspect the rule body.
+    const rule = css.slice(start, css.indexOf('\n  }\n', start));
+    expect(rule).toContain('&:where(.dark, .dark *)');
+    expect(css).not.toContain('prefers-color-scheme');
   });
 
   it('keeps element defaults in the base layer so utilities can override them', async () => {
@@ -72,5 +74,23 @@ describe('theme wiring', () => {
 
     expect(enclosingLayer('border-color: hsl(var(--border))')).toContain('@layer base');
     expect(enclosingLayer('font: inherit')).toContain('@layer base');
+  });
+
+  it('keeps the sf-* component classes in the components layer', async () => {
+    const css = await build(['bg-card']);
+
+    // Unlayered, .sf-card would override every bg-*, border-* and shadow-*
+    // utility placed on a Card.
+    for (const selector of [
+      '.sf-card {',
+      '.sf-focus-ring {',
+      '.sf-app-bg > * {',
+      '.font-display {',
+    ]) {
+      const at = css.lastIndexOf(selector);
+      expect(at, selector).toBeGreaterThan(-1);
+      const layerAt = css.lastIndexOf('@layer ', at);
+      expect(css.slice(layerAt, layerAt + 24), selector).toContain('@layer components');
+    }
   });
 });

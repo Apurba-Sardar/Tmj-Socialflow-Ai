@@ -465,12 +465,6 @@ export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
           </a>
           <a
             className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
-            href="#analytics"
-          >
-            Analytics
-          </a>
-          <a
-            className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
             href="#ai"
           >
             AI studio
@@ -605,9 +599,9 @@ function Hero({
             <RadioTower className="h-3.5 w-3.5" />
             All publishing systems operational
           </div>
-          <h1 className="text-2xl font-semibold tracking-normal sm:text-3xl">
+          <h2 className="text-2xl font-semibold tracking-normal sm:text-3xl">
             Today&apos;s publishing overview
-          </h1>
+          </h2>
           <p className="mt-2 max-w-2xl text-sm text-muted-foreground">
             Welcome back, {displayNameForUser(user)}. Review what is scheduled, approve what is
             ready, and catch publishing issues from one place.
@@ -1766,7 +1760,7 @@ function ToastMessage({ toast }: { toast: Toast }) {
   return (
     <div
       className={cn(
-        'fixed bottom-4 right-4 z-50 max-w-sm rounded-md border bg-card px-4 py-3 text-sm shadow-2xl dark:border-white/10',
+        'fixed bottom-24 right-4 z-50 max-w-sm lg:bottom-4 rounded-md border bg-card px-4 py-3 text-sm shadow-2xl dark:border-white/10',
         toast.tone === 'success' ? 'border-emerald-500/40' : '',
         toast.tone === 'warning' ? 'border-amber-500/40' : '',
       )}

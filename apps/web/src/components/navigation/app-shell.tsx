@@ -48,7 +48,7 @@ export function AppShell({ user, title, subtitle, back, actions, children }: App
                   {back.label}
                 </Link>
               ) : null}
-              <div className="min-w-0 flex-1">
+              <div className="min-w-32 flex-1">
                 <h1 className="truncate text-lg font-semibold text-foreground">{title}</h1>
                 {subtitle ? (
                   <p className="hidden truncate text-sm text-muted-foreground md:block">

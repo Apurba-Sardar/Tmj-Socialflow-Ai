@@ -559,9 +559,9 @@ export function WordPressHub({ user }: { user: AuthenticatedUser }) {
               WordPress content intelligence
             </Badge>
             <div>
-              <h1 className="text-3xl font-semibold tracking-normal text-foreground">
+              <h2 className="text-3xl font-semibold tracking-normal text-foreground">
                 WordPress Hub
-              </h1>
+              </h2>
               <p className="mt-2 max-w-3xl text-sm text-muted-foreground">
                 Sync source content, generate reusable AI campaigns, and track publishing history
                 across every social platform.

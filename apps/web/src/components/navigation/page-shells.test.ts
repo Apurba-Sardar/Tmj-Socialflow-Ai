@@ -58,10 +58,24 @@ describe('pages use the shared shell', () => {
     for (const kept of ['Search dashboard', 'Create new', 'aria-label="Notifications"']) {
       expect(source, kept).toContain(kept);
     }
-    // Every in-page link must point at a section that exists.
-    for (const anchor of ['queue', 'approvals', 'analytics', 'ai']) {
-      expect(source, anchor).toContain(`href="#${anchor}"`);
+    // Every in-page link must point at a section the dashboard renders. The
+    // analytics panel exists in the file but is not rendered, so no link to it.
+    const anchors = [...source.matchAll(/href="#([a-z-]+)"/g)].map((match) => match[1] ?? '');
+    expect(anchors).toEqual(['queue', 'approvals', 'ai']);
+    for (const anchor of anchors) {
       expect(source, anchor).toContain(`id="${anchor}"`);
+    }
+  });
+
+  it('leaves the page title to the shell: no migrated page renders its own h1', () => {
+    const files = [
+      ...topBarPages,
+      ...sidebarPages.map(([path]) => path),
+      'components/dashboard/enterprise-dashboard.tsx',
+    ];
+
+    for (const path of files) {
+      expect(read(path), path).not.toContain('<h1');
     }
   });
 
