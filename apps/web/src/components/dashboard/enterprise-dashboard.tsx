@@ -1,14 +1,10 @@
 'use client';
 
 import { useEffect, useMemo, useState } from 'react';
-import Link from 'next/link';
-import type { Route } from 'next';
-import { usePathname } from 'next/navigation';
 import {
   AlertTriangle,
   ArrowUpRight,
   AtSign,
-  BarChart3,
   Bell,
   CalendarDays,
   CheckCircle2,
@@ -19,35 +15,25 @@ import {
   FileCheck2,
   FileText,
   Image,
-  LayoutDashboard,
-  Library,
-  Menu,
-  Moon,
   Plus,
   RadioTower,
   RefreshCw,
   Search,
   Send,
-  Settings,
   Sparkles,
-  Sun,
   ThumbsUp,
   Timer,
   Video,
-  WandSparkles,
   Workflow,
   X,
   type LucideIcon,
 } from 'lucide-react';
 
-import { LogoutButton } from '@/components/auth/logout-button';
-import { BrandIcon } from '@/components/brand/brand-icon';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
-import { Separator } from '@/components/ui/separator';
-import { Sheet } from '@/components/ui/sheet';
 import type { AuthenticatedUser } from '@/lib/auth';
 import { getApiBaseUrl } from '@/lib/env';
 import { cn } from '@/lib/utils';
@@ -223,32 +209,9 @@ const defaultPlatformKpi: PlatformKpi = {
   delta: '0%',
 };
 
-const navigation: { label: string; href: string; icon: LucideIcon; count?: string }[] = [
-  { label: 'Dashboard', href: '/dashboard', icon: LayoutDashboard },
-  { label: 'WordPress Hub', href: '/wordpress-hub', icon: FileText },
-  { label: 'Daily Automation', href: '/automation', icon: Clock3 },
-  { label: 'Content', href: '/media-library', icon: Library },
-  { label: 'Scheduler', href: '/scheduler', icon: CalendarDays },
-  { label: 'Queue', href: '/dashboard#queue', icon: Workflow },
-  { label: 'Approvals', href: '/dashboard#approvals', icon: FileCheck2 },
-  { label: 'Analytics', href: '/dashboard#analytics', icon: BarChart3 },
-  { label: 'AI Studio', href: '/dashboard#ai', icon: WandSparkles },
-  { label: 'Channels', href: '/admin/channels', icon: RadioTower },
-  { label: 'Settings', href: '/dashboard#settings', icon: Settings },
-];
-
-const platforms = [
-  { label: 'Pinterest', icon: Image, tone: 'text-red-500' },
-  { label: 'Instagram', icon: Video, tone: 'text-pink-500' },
-  { label: 'LinkedIn', icon: Contact, tone: 'text-sky-500' },
-  { label: 'X', icon: AtSign, tone: 'text-slate-600 dark:text-zinc-200' },
-];
-
 const dateRanges = ['May 24 - May 30', 'May 31 - Jun 06', 'Jun 07 - Jun 13'];
 
 export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
-  const [navigationOpen, setNavigationOpen] = useState(false);
-  const [darkMode, setDarkMode] = useState<boolean | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [scheduleView, setScheduleView] = useState<ScheduleView>('Today');
   const [dateRangeIndex, setDateRangeIndex] = useState(0);
@@ -266,22 +229,6 @@ export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
   const [dashboardMetrics, setDashboardMetrics] = useState<Metric[]>([]);
   const [dashboardError, setDashboardError] = useState<string | null>(null);
   const [toast, setToast] = useState<Toast | null>(null);
-
-  useEffect(() => {
-    const storedTheme = window.localStorage.getItem('socialflow-theme');
-    const browserThemeIsDark = document.documentElement.classList.contains('dark');
-    setDarkMode(storedTheme ? storedTheme === 'dark' : browserThemeIsDark);
-  }, []);
-
-  useEffect(() => {
-    if (darkMode === null) {
-      return;
-    }
-
-    document.documentElement.classList.toggle('dark', darkMode);
-    document.documentElement.style.colorScheme = darkMode ? 'dark' : 'light';
-    window.localStorage.setItem('socialflow-theme', darkMode ? 'dark' : 'light');
-  }, [darkMode]);
 
   useEffect(() => {
     if (!toast) {
@@ -323,11 +270,6 @@ export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
   const metrics = dashboardMetrics;
   const primaryMetrics = metrics.slice(0, 4);
   const todayScheduleCount = scheduleItems.filter((item) => item.view === 'Today').length;
-
-  const sidebar = useMemo(
-    () => <DashboardSidebar user={user} pendingApprovals={pendingApprovals} />,
-    [user, pendingApprovals],
-  );
 
   function pushActivity(title: string, detail: string, tone: string, icon: LucideIcon) {
     setActivity((items) => [
@@ -448,138 +390,177 @@ export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
   }
 
   return (
-    <div className="sf-app-bg min-h-screen overflow-x-hidden text-foreground transition-colors duration-300">
-      <Sheet open={navigationOpen} onOpenChange={setNavigationOpen}>
-        {sidebar}
-      </Sheet>
-      <div className="grid min-h-screen lg:grid-cols-[17rem_1fr]">
-        <aside className="hidden border-r border-border/70 bg-card/80 backdrop-blur-2xl lg:block dark:border-white/10">
-          {sidebar}
-        </aside>
-        <div className="min-w-0">
-          <DashboardHeader
-            darkMode={darkMode ?? true}
-            dateRange={dateRanges[dateRangeIndex] ?? 'May 24 - May 30'}
-            notificationCount={pendingApprovals + retryingCount}
-            searchQuery={searchQuery}
-            showNotifications={showNotifications}
-            onCreateClick={() => {
-              setShowCreateModal(true);
-            }}
-            onDateClick={() => {
+    <AppShell
+      actions={
+        <>
+          <div className="flex w-full items-center gap-2 rounded-md border border-border bg-card px-3 py-1.5 sm:w-64">
+            <Search aria-hidden="true" className="h-4 w-4 text-muted-foreground" />
+            <Input
+              aria-label="Search dashboard"
+              className="h-6 border-0 bg-transparent p-0 focus-visible:ring-0"
+              onChange={(event) => {
+                setSearchQuery(event.target.value);
+              }}
+              placeholder="Search posts, approvals, platforms"
+              type="search"
+              value={searchQuery}
+            />
+          </div>
+          <Button
+            className="hidden whitespace-nowrap sm:inline-flex"
+            onClick={() => {
               setDateRangeIndex((index) => (index + 1) % dateRanges.length);
               notify('Date range changed.', 'info');
             }}
-            onMenuClick={() => {
-              setNavigationOpen(true);
+            size="sm"
+            variant="outline"
+          >
+            <CalendarDays className="h-4 w-4" />
+            {dateRanges[dateRangeIndex] ?? 'May 24 - May 30'}
+            <ChevronDown className="h-4 w-4" />
+          </Button>
+          <Button
+            onClick={() => {
+              setShowCreateModal(true);
             }}
-            onNotificationClick={() => {
+            size="sm"
+          >
+            <Plus className="h-4 w-4" />
+            Create new
+          </Button>
+          <Button
+            aria-label="Notifications"
+            className={cn('relative', showNotifications ? 'bg-muted' : '')}
+            onClick={() => {
               setShowNotifications((value) => !value);
             }}
-            onSearchChange={setSearchQuery}
-            onThemeToggle={() => {
-              const currentDarkMode =
-                darkMode ?? document.documentElement.classList.contains('dark');
-              const nextDarkMode = !currentDarkMode;
-              setDarkMode(nextDarkMode);
-              notify(`Switched to ${nextDarkMode ? 'dark' : 'light'} mode.`, 'info');
+            size="sm"
+            variant="outline"
+          >
+            <Bell className="h-4 w-4" />
+            {pendingApprovals + retryingCount ? (
+              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[0.65rem] font-semibold text-destructive-foreground">
+                {pendingApprovals + retryingCount}
+              </span>
+            ) : null}
+          </Button>
+        </>
+      }
+      title="Dashboard"
+      user={user}
+    >
+      <main className="mx-auto flex w-full max-w-[86rem] flex-col gap-4 overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8">
+        <nav aria-label="Dashboard sections" className="flex flex-wrap gap-2 text-sm">
+          <a
+            className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
+            href="#queue"
+          >
+            Queue
+          </a>
+          <a
+            className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
+            href="#approvals"
+          >
+            Approvals{pendingApprovals > 0 ? ` (${String(pendingApprovals)})` : ''}
+          </a>
+          <a
+            className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
+            href="#analytics"
+          >
+            Analytics
+          </a>
+          <a
+            className="rounded-full border border-border px-3 py-1 text-muted-foreground transition-colors hover:text-foreground"
+            href="#ai"
+          >
+            AI studio
+          </a>
+        </nav>
+        <Hero
+          pendingApprovals={pendingApprovals}
+          retryingCount={retryingCount}
+          todayScheduleCount={todayScheduleCount}
+          user={user}
+        />
+        {dashboardError ? (
+          <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-100">
+            {dashboardError}
+          </div>
+        ) : null}
+        {searchQuery ? (
+          <SearchSummary
+            count={filteredSchedule.length + filteredApprovals.length + filteredActivity.length}
+            onClear={() => {
+              setSearchQuery('');
+            }}
+            query={searchQuery}
+          />
+        ) : null}
+        <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          {primaryMetrics.map((metric) => (
+            <MetricCard key={metric.label} metric={metric} />
+          ))}
+        </section>
+        <section className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)]">
+          <TodaySchedule
+            items={filteredSchedule}
+            scheduleView={scheduleView}
+            onPromote={(item) => {
+              setScheduleItems((items) =>
+                items.map((scheduleItem) =>
+                  scheduleItem.id === item.id ? { ...scheduleItem, state: 'Queued' } : scheduleItem,
+                ),
+              );
+              pushActivity('Schedule item queued', item.title, 'text-emerald-500', CheckCircle2);
+              notify(`${item.title} moved to queued.`);
+            }}
+            onViewChange={setScheduleView}
+          />
+          <div className="grid gap-4">
+            <ApprovalQueue
+              approvals={filteredApprovals}
+              pendingCount={pendingApprovals}
+              onUpdate={updateApproval}
+            />
+            <PublishingQueue
+              items={displayedQueue}
+              showAll={showQueueAll}
+              totalItems={queueItems.length}
+              onRetry={retryFailedPosts}
+              onToggleAll={() => {
+                setShowQueueAll((value) => !value);
+              }}
+            />
+          </div>
+        </section>
+        <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
+          <RecentActivity
+            items={displayedActivity}
+            showAll={showActivityAll}
+            totalItems={filteredActivity.length}
+            onToggleAll={() => {
+              setShowActivityAll((value) => !value);
             }}
           />
-          <main className="mx-auto flex w-full max-w-[86rem] flex-col gap-4 overflow-x-hidden px-4 py-5 sm:px-6 lg:px-8">
-            <Hero
-              pendingApprovals={pendingApprovals}
-              retryingCount={retryingCount}
-              todayScheduleCount={todayScheduleCount}
-              user={user}
+          <div className="grid gap-4">
+            <PlatformHealth
+              items={platformHealth}
+              selectedPlatform={selectedPlatform.platform}
+              onSelect={(platform) => {
+                setSelectedPlatform(platform);
+                notify(`${platform.platform} health panel selected.`, 'info');
+              }}
             />
-            {dashboardError ? (
-              <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-4 py-3 text-sm text-amber-800 dark:text-amber-100">
-                {dashboardError}
-              </div>
-            ) : null}
-            {searchQuery ? (
-              <SearchSummary
-                count={filteredSchedule.length + filteredApprovals.length + filteredActivity.length}
-                onClear={() => {
-                  setSearchQuery('');
-                }}
-                query={searchQuery}
-              />
-            ) : null}
-            <section className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              {primaryMetrics.map((metric) => (
-                <MetricCard key={metric.label} metric={metric} />
-              ))}
-            </section>
-            <section className="grid gap-4 xl:grid-cols-[minmax(0,1.45fr)_minmax(20rem,0.75fr)]">
-              <TodaySchedule
-                items={filteredSchedule}
-                scheduleView={scheduleView}
-                onPromote={(item) => {
-                  setScheduleItems((items) =>
-                    items.map((scheduleItem) =>
-                      scheduleItem.id === item.id
-                        ? { ...scheduleItem, state: 'Queued' }
-                        : scheduleItem,
-                    ),
-                  );
-                  pushActivity(
-                    'Schedule item queued',
-                    item.title,
-                    'text-emerald-500',
-                    CheckCircle2,
-                  );
-                  notify(`${item.title} moved to queued.`);
-                }}
-                onViewChange={setScheduleView}
-              />
-              <div className="grid gap-4">
-                <ApprovalQueue
-                  approvals={filteredApprovals}
-                  pendingCount={pendingApprovals}
-                  onUpdate={updateApproval}
-                />
-                <PublishingQueue
-                  items={displayedQueue}
-                  showAll={showQueueAll}
-                  totalItems={queueItems.length}
-                  onRetry={retryFailedPosts}
-                  onToggleAll={() => {
-                    setShowQueueAll((value) => !value);
-                  }}
-                />
-              </div>
-            </section>
-            <section className="grid gap-4 xl:grid-cols-[1.1fr_0.9fr]">
-              <RecentActivity
-                items={displayedActivity}
-                showAll={showActivityAll}
-                totalItems={filteredActivity.length}
-                onToggleAll={() => {
-                  setShowActivityAll((value) => !value);
-                }}
-              />
-              <div className="grid gap-4">
-                <PlatformHealth
-                  items={platformHealth}
-                  selectedPlatform={selectedPlatform.platform}
-                  onSelect={(platform) => {
-                    setSelectedPlatform(platform);
-                    notify(`${platform.platform} health panel selected.`, 'info');
-                  }}
-                />
-                <AiInsights
-                  insights={insights}
-                  onApply={(insight) => {
-                    pushActivity('AI recommendation applied', insight, 'text-violet-500', Sparkles);
-                    notify('AI recommendation applied to the plan.');
-                  }}
-                />
-              </div>
-            </section>
-          </main>
-        </div>
-      </div>
+            <AiInsights
+              insights={insights}
+              onApply={(insight) => {
+                pushActivity('AI recommendation applied', insight, 'text-violet-500', Sparkles);
+                notify('AI recommendation applied to the plan.');
+              }}
+            />
+          </div>
+        </section>
+      </main>
       {showNotifications ? (
         <NotificationsPanel
           approvals={pendingApprovals}
@@ -601,199 +582,7 @@ export function EnterpriseDashboard({ user }: { user: AuthenticatedUser }) {
         />
       ) : null}
       {toast ? <ToastMessage toast={toast} /> : null}
-    </div>
-  );
-}
-
-function DashboardSidebar({
-  user,
-  pendingApprovals,
-}: {
-  user: AuthenticatedUser;
-  pendingApprovals: number;
-}) {
-  const pathname = usePathname();
-
-  return (
-    <div className="flex h-full min-h-screen flex-col px-4 py-5">
-      <div className="flex items-center gap-3 rounded-2xl border border-border/60 bg-background/35 px-3 py-3 dark:border-white/10 dark:bg-white/[0.025]">
-        <BrandIcon className="h-10 w-10 rounded-xl" priority />
-        <div className="min-w-0">
-          <p className="truncate text-sm font-semibold">TMJ SocialFlow AI</p>
-          <p className="truncate text-xs text-muted-foreground">Automation OS</p>
-        </div>
-      </div>
-      <p className="sf-section-kicker mt-8 px-3">Workspace</p>
-      <nav className="mt-3 space-y-1.5">
-        {navigation.map((item) => {
-          const active =
-            pathname === item.href ||
-            (pathname === '/dashboard' && item.href.startsWith('/dashboard#'));
-          const count =
-            item.label === 'Approvals' && pendingApprovals > 0
-              ? String(pendingApprovals)
-              : item.count;
-
-          return (
-            <Link
-              className={cn(
-                'group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200',
-                active
-                  ? 'bg-primary text-primary-foreground shadow-lg shadow-blue-950/20'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground dark:hover:bg-white/[0.06]',
-              )}
-              href={item.href as Route}
-              key={item.label}
-            >
-              <item.icon className="h-4 w-4 transition-transform duration-200 group-hover:scale-110" />
-              <span className="flex-1">{item.label}</span>
-              {count ? (
-                <Badge className="bg-violet-500/20 text-violet-700 dark:text-violet-100">
-                  {count}
-                </Badge>
-              ) : null}
-            </Link>
-          );
-        })}
-      </nav>
-      <Separator className="my-5" />
-      <div className="space-y-3 px-3">
-        <p className="sf-section-kicker">Channels</p>
-        {platforms.map((platform) => (
-          <a
-            className="flex items-center gap-3 text-sm text-muted-foreground transition-colors hover:text-foreground"
-            href="#analytics"
-            key={platform.label}
-          >
-            <platform.icon className={cn('h-4 w-4', platform.tone)} />
-            <span>{platform.label}</span>
-          </a>
-        ))}
-      </div>
-      <div className="mt-auto rounded-2xl border bg-muted/40 p-3.5 dark:border-white/10 dark:bg-white/[0.04]">
-        <div className="flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-gradient-to-br from-slate-200 to-slate-500 text-sm font-semibold text-slate-950">
-            {initialsForEmail(user.email)}
-          </div>
-          <div className="min-w-0">
-            <p className="truncate text-sm font-medium">{user.email}</p>
-            <p className="text-xs text-muted-foreground">Super Admin</p>
-          </div>
-        </div>
-        <Badge className="mt-3" variant={user.emailVerified ? 'success' : 'outline'}>
-          {user.emailVerified ? 'Verified workspace' : 'Verification pending'}
-        </Badge>
-      </div>
-    </div>
-  );
-}
-
-function DashboardHeader({
-  darkMode,
-  dateRange,
-  notificationCount,
-  searchQuery,
-  showNotifications,
-  onCreateClick,
-  onDateClick,
-  onMenuClick,
-  onNotificationClick,
-  onSearchChange,
-  onThemeToggle,
-}: {
-  darkMode: boolean;
-  dateRange: string;
-  notificationCount: number;
-  searchQuery: string;
-  showNotifications: boolean;
-  onCreateClick: () => void;
-  onDateClick: () => void;
-  onMenuClick: () => void;
-  onNotificationClick: () => void;
-  onSearchChange: (value: string) => void;
-  onThemeToggle: () => void;
-}) {
-  return (
-    <header className="sf-premium-header sticky top-0 z-30 dark:border-white/10">
-      <div className="flex min-h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
-        <Button
-          aria-label="Open navigation"
-          className="lg:hidden"
-          onClick={onMenuClick}
-          size="sm"
-          variant="ghost"
-        >
-          <Menu className="h-5 w-5" />
-        </Button>
-        <div className="hidden w-full max-w-md items-center gap-2 rounded-md border bg-card px-3 py-2 md:flex dark:border-white/10 dark:bg-white/[0.04]">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <Input
-            aria-label="Search dashboard"
-            className="h-5 border-0 bg-transparent p-0 focus-visible:ring-0"
-            onChange={(event) => {
-              onSearchChange(event.target.value);
-            }}
-            placeholder="Search posts, approvals, platforms"
-            type="search"
-            value={searchQuery}
-          />
-        </div>
-        <div className="ml-auto flex items-center gap-2">
-          <Button
-            className="hidden whitespace-nowrap sm:inline-flex"
-            onClick={onDateClick}
-            size="sm"
-            variant="outline"
-          >
-            <CalendarDays className="h-4 w-4" />
-            {dateRange}
-            <ChevronDown className="h-4 w-4" />
-          </Button>
-          <Button
-            aria-label="Create New"
-            className="whitespace-nowrap shadow-lg shadow-blue-950/20"
-            onClick={onCreateClick}
-            size="sm"
-          >
-            <Plus className="h-4 w-4" />
-            <span className="hidden sm:inline">Create New</span>
-          </Button>
-          <Button aria-label="Toggle theme" onClick={onThemeToggle} size="sm" variant="outline">
-            {darkMode ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
-          </Button>
-          <Button
-            aria-label="Notifications"
-            className={cn('relative', showNotifications ? 'bg-muted' : '')}
-            onClick={onNotificationClick}
-            size="sm"
-            variant="outline"
-          >
-            <Bell className="h-4 w-4" />
-            {notificationCount ? (
-              <span className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-500 px-1 text-[0.65rem] font-semibold text-white">
-                {notificationCount}
-              </span>
-            ) : null}
-          </Button>
-          <LogoutButton />
-        </div>
-      </div>
-      <div className="border-t border-border px-4 py-2 md:hidden dark:border-white/10">
-        <div className="flex items-center gap-2 rounded-md border bg-card px-3 py-2 dark:border-white/10 dark:bg-white/[0.04]">
-          <Search className="h-4 w-4 text-muted-foreground" />
-          <Input
-            aria-label="Search dashboard mobile"
-            className="h-5 border-0 bg-transparent p-0 focus-visible:ring-0"
-            onChange={(event) => {
-              onSearchChange(event.target.value);
-            }}
-            placeholder="Search dashboard"
-            type="search"
-            value={searchQuery}
-          />
-        </div>
-      </div>
-    </header>
+    </AppShell>
   );
 }
 
@@ -2219,16 +2008,4 @@ function platformLabel(platform: string): string {
     .split('_')
     .map((part) => `${part.charAt(0).toUpperCase()}${part.slice(1)}`)
     .join(' ');
-}
-
-function initialsForEmail(email: string): string {
-  return (
-    email
-      .split('@')[0]
-      ?.split(/[._-]/)
-      .filter(Boolean)
-      .slice(0, 2)
-      .map((part) => part[0]?.toUpperCase())
-      .join('') ?? 'TMJ'
-  );
 }
