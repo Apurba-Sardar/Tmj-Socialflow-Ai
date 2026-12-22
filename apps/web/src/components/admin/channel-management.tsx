@@ -19,7 +19,7 @@ import {
   Trash2,
 } from 'lucide-react';
 
-import { AppHeader } from '@/components/navigation/app-header';
+import { AppShell } from '@/components/navigation/app-shell';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -805,9 +805,7 @@ export function ChannelManagement({ user }: { user: AuthenticatedUser }) {
   }
 
   return (
-    <div className="sf-app-bg min-h-screen text-foreground">
-      <AppHeader user={user} />
-
+    <AppShell title="Channels" user={user}>
       <main className="sf-page-enter sf-premium-shell">
         {message ? (
           <div className="rounded-lg border border-sky-500/30 bg-sky-500/10 px-4 py-3 text-sm text-sky-700 dark:text-sky-200">
@@ -824,7 +822,7 @@ export function ChannelManagement({ user }: { user: AuthenticatedUser }) {
               <RadioTower className="mr-1 h-3.5 w-3.5" />
               Social channel control
             </Badge>
-            <h1 className="text-3xl font-semibold tracking-normal">Channel Management</h1>
+            <h2 className="text-3xl font-semibold tracking-normal">Channel management</h2>
             <p className="mt-2 max-w-3xl text-sm leading-6 text-muted-foreground">
               Add Facebook Pages, Instagram Business, Pinterest, LinkedIn, and X accounts used for
               publishing, scheduling, and campaign routing.
@@ -1444,7 +1442,7 @@ export function ChannelManagement({ user }: { user: AuthenticatedUser }) {
           </Card>
         </section>
       </main>
-    </div>
+    </AppShell>
   );
 }
 
